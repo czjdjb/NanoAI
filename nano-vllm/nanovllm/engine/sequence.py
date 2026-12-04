@@ -146,17 +146,34 @@ class Sequence:
     # 模型层 切权重、插通信点
     
     # python内置钩子方法 pickle协议
-    # 需要序列化和反序列化的原因 
+    # 需要序列化和反序列化的原因： python的对象是以地址的形式进行存储的 
+    # 直接传输地址 通信负担过大 不能传“由内存地址组成的结构” 
+    # 必须把指针背后真正的数值全部挖出来 组装成一整条连续 自包含的数据流再传
+    
+    # 全局解释器锁 同一个进程只能有一个线程真正执行python代码
+    # 所以用多进程代替多线程
+    
     # 序列化 把内存里的 Python 对象转换成一串字节流（bytes）以便写入文件 通过网络发送或放进进程间共享内存。
+    # 决定“要把这个对象的哪些数据打包出去”
     def __getstate__(self):
+        # 判断是prefill还是decode阶段
         last_state = self.last_token if not self.is_prefill else self.token_ids
-        return (self.num_tokens, self.num_prompt_tokens, self.num_cached_tokens, self.num_scheduled_tokens, self.block_table, last_state)
+        # 返回的是一个tuple
+        return (self.num_tokens, 
+                self.num_prompt_tokens, 
+                self.num_cached_tokens, 
+                self.num_scheduled_tokens, 
+                self.block_table, last_state)
     # 反序列化 把字节流重新还原成内存里的 Python 对象
+    # 拿到刚才打包的数据 state 后，怎样恢复成对象属性”
     def __setstate__(self, state):
         self.num_tokens, self.num_prompt_tokens, self.num_cached_tokens, self.num_scheduled_tokens, self.block_table, last_state = state
+        # 利用接收的类型来判断是decode还是prefill
+        # prefill阶段last_state
         if isinstance(last_state, list):
             self.token_ids = last_state
             self.last_token = self.token_ids[-1]
+        # decode阶段 lasttoken
         else:
             self.token_ids = []
             self.last_token = last_state
