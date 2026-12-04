@@ -144,10 +144,14 @@ class Sequence:
     # 引擎、模型层、计算算子、通信算子 四层协作
     # 引擎层 拉进程、绑显卡、同步派活
     # 模型层 切权重、插通信点
+    
+    # python内置钩子方法 pickle协议
+    # 需要序列化和反序列化的原因 
+    # 序列化 把内存里的 Python 对象转换成一串字节流（bytes）以便写入文件 通过网络发送或放进进程间共享内存。
     def __getstate__(self):
         last_state = self.last_token if not self.is_prefill else self.token_ids
         return (self.num_tokens, self.num_prompt_tokens, self.num_cached_tokens, self.num_scheduled_tokens, self.block_table, last_state)
-
+    # 反序列化 把字节流重新还原成内存里的 Python 对象
     def __setstate__(self, state):
         self.num_tokens, self.num_prompt_tokens, self.num_cached_tokens, self.num_scheduled_tokens, self.block_table, last_state = state
         if isinstance(last_state, list):
