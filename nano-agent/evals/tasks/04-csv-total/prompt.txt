@@ -1,0 +1,1 @@
+Sum sales.csv amounts exactly and write total.txt with two decimal places.

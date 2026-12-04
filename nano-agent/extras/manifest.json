@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "resources": [
+    {"kind": "rule", "name": "python", "path": "rules/python.md", "description": "Small explicit Python functions and behavior verification."},
+    {"kind": "prompt", "name": "review", "path": "prompts/review.md", "description": "Review code for concrete defects and missing verification."},
+    {"kind": "prompt", "name": "explain", "path": "prompts/explain.md", "description": "Explain inputs, operations, outputs and failure boundaries."}
+  ]
+}

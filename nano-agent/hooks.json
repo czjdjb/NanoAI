@@ -1,0 +1,5 @@
+{
+  "PreToolUse": [["python", "hooks/verify.py"]],
+  "PostToolUse": [["python", "hooks/verify.py"]],
+  "Stop": [["python", "hooks/verify.py"]]
+}

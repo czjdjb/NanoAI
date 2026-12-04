@@ -1,0 +1,35 @@
+{
+  "early": [
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_write_file",
+          "type": "function",
+          "function": {
+            "name": "write_file",
+            "arguments": "{\"path\": \"util.py\", \"content\": \"def scale(x):\\n    return x * 2\\n\"}"
+          }
+        }
+      ]
+    }
+  ],
+  "repair": [
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_write_file",
+          "type": "function",
+          "function": {
+            "name": "write_file",
+            "arguments": "{\"path\": \"app.py\", \"content\": \"from util import scale\\ndef run(x):\\n    return scale(x)\\n\"}"
+          }
+        }
+      ]
+    }
+  ],
+  "summary": "Evidence inspected. needle=VALUE-739 when relevant."
+}

@@ -1,0 +1,35 @@
+{
+  "early": [
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_write_file",
+          "type": "function",
+          "function": {
+            "name": "write_file",
+            "arguments": "{\"path\": \"total.txt\", \"content\": \"10.00\"}"
+          }
+        }
+      ]
+    }
+  ],
+  "repair": [
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_write_file",
+          "type": "function",
+          "function": {
+            "name": "write_file",
+            "arguments": "{\"path\": \"total.txt\", \"content\": \"10.50\"}"
+          }
+        }
+      ]
+    }
+  ],
+  "summary": "Evidence inspected. needle=VALUE-739 when relevant."
+}

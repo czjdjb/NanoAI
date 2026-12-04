@@ -1,0 +1,35 @@
+{
+  "early": [
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_write_file",
+          "type": "function",
+          "function": {
+            "name": "write_file",
+            "arguments": "{\"path\": \"math_ops.py\", \"content\": \"def add(a, b):\\n    return 0\\n\"}"
+          }
+        }
+      ]
+    }
+  ],
+  "repair": [
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_write_file",
+          "type": "function",
+          "function": {
+            "name": "write_file",
+            "arguments": "{\"path\": \"math_ops.py\", \"content\": \"def add(a, b):\\n    return a + b\\n\"}"
+          }
+        }
+      ]
+    }
+  ],
+  "summary": "Evidence inspected. needle=VALUE-739 when relevant."
+}

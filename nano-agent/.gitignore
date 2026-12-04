@@ -1,0 +1,7 @@
+.venv/
+.nano_agent/
+.pytest_cache/
+__pycache__/
+*.pyc
+work/
+*.egg-info/

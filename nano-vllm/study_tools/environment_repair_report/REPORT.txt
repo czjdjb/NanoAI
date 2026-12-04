@@ -1,0 +1,108 @@
+5060-wsl nano-vllm 环境安装报告
+生成时间（UTC）：2026-11-26T10:41:40.849160+00:00
+
+结果：编译和安装已完成；pip check 通过；Torch、Triton、Transformers、FlashAttention 原生扩展及 nano-vllm 导入通过。
+按用户最新要求，未运行 example.py，未验证模型的实际生成。
+
+一、当前使用环境
+项目：/home/chn/nano-vllm
+虚拟环境：/home/chn/nano-vllm/.venv
+Python：3.12.15；复用机器已有 Python 解释器，没有另装环境管理器。
+基础解释器：/home/chn/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+安装工具：机器已有 /home/chn/.local/bin/uv
+本地模型：/home/chn/huggingface/Qwen3-0.6B；复用现有文件。
+
+二、关键安装项
+PyTorch 2.13.0+cu132（Torch 自带 CUDA 依赖；复用已有 uv 缓存）
+Triton 3.7.1
+Transformers 4.57.6
+FlashAttention 2.8.3.post2+sm120.torch213.nanovllm（本机编译）
+nano-vllm 0.2.0（editable，使用 /home/chn/nano-vllm 本地源码）
+
+三、FlashAttention 构建范围与限制
+针对 RTX 5060 的 SM120、Python 3.12、Torch 2.13、现有 CUDA Toolkit 13.2 构建；C++20，MAX_JOBS=1，NVCC_THREADS=1。
+保留前向、因果注意力、GQA、变长输入及分页 KV-cache，包含 nano-vllm 调用的两个函数。
+为降低编译内存，关闭 BACKWARD、DROPOUT、ALIBI、LOCAL、SOFTCAP 可选功能。
+因此本构建用于当前 nano-vllm 推理；不能用于反向传播，也不能用于请求上述可选功能的程序。
+仅导入验证通过，尚未运行 GPU 上的 FlashAttention 前向或 example.py 的模型生成。
+安装包：/mnt/d/chatgpt/local-tools/nano-vllm-build/wheels/flash_attn-2.8.3.post2+sm120.torch213.nanovllm-cp312-cp312-linux_x86_64.whl
+安装包 SHA256：9796e8422d1d936ae975c3a7894853aeb0e7740e141e1717e3df8e21e20be37a
+原生库 SHA256：ef5e69269cffa77261d753c11edab90f99117b90716d90fc237b819862567144
+源码和构建配置：/home/chn/nano-vllm/.build/flash_attn-2.8.3.post2
+构建中间文件和日志：/mnt/d/chatgpt/local-tools/nano-vllm-build
+构建过程中恢复过单任务；打包阶段跳过重复构建，安装包中的原生库哈希与已编译库一致。
+
+四、保留与还原
+旧环境备份：/home/chn/nano-vllm/study_tools/environment_backups/venv-py314-20261126T085008Z
+旧环境 Python 为 3.14.4；项目声明支持 Python >=3.10,<3.13。
+如需还原旧环境：先将当前 .venv 改名保留，再把旧备份目录移回 /home/chn/nano-vllm/.venv；不要直接激活改名后的旧备份。
+没有编辑 nano-vllm 核心代码，也没有通过修复命令写入 example.py。
+注意：会话期间 example.py 哈希发生变化；保留了当前文件，没有覆盖它。
+此前安装的 Micromamba 已移除：True
+.bashrc 已与修改前原始哈希一致：True
+没有遗留的环境管理器 shell 初始化变更；没有改系统 CUDA、GPU 驱动或 VS Code 设置。
+
+五、运行命令（在 5060-wsl 的 Bash 中执行）
+cd ~/nano-vllm
+source .venv/bin/activate
+python example.py
+
+六、全部已安装 Python 包（52 个）
+certifi==2026.11.20
+charset-normalizer==3.5.3
+cuda-bindings==13.4.4
+cuda-pathfinder==1.8.3
+cuda-toolkit==13.2.1
+einops==0.8.2
+filelock==4.2.4
+flash_attn==2.8.3.post2+sm120.torch213.nanovllm
+fsspec==2026.9.0
+hf-xet==1.7.0
+huggingface_hub==0.36.2
+idna==3.20
+Jinja2==3.1.6
+MarkupSafe==3.0.4
+mpmath==1.3.0
+nano-vllm==0.2.0
+networkx==3.7
+ninja==1.13.2
+numpy==2.3.5
+nvidia-cublas==13.4.0.1
+nvidia-cuda-cupti==13.2.75
+nvidia-cuda-nvrtc==13.2.78
+nvidia-cuda-runtime==13.2.75
+nvidia-cudnn-cu13==9.20.0.48
+nvidia-cufft==12.2.0.46
+nvidia-cufile==1.17.1.22
+nvidia-curand==10.4.2.55
+nvidia-cusolver==12.2.0.1
+nvidia-cusparse==12.7.10.1
+nvidia-cusparselt-cu13==0.8.1
+nvidia-nccl-cu13==2.29.7
+nvidia-nvjitlink==13.4.92
+nvidia-nvshmem-cu13==3.4.5
+nvidia-nvtx==13.2.75
+packaging==26.3
+pip==26.2.2
+psutil==7.2.2
+PyYAML==6.0.4
+regex==2026.11.25
+requests==2.34.2
+safetensors==0.8.0
+setuptools==84.2.1
+sympy==1.14.0
+tokenizers==0.22.2
+torch==2.13.0+cu132
+tqdm==4.70.1
+transformers==4.57.6
+triton==3.7.1
+typing_extensions==4.16.0
+urllib3==2.8.0
+wheel==0.48.0
+xxhash==4.1.0
+
+机器可读清单：packages.json
+精确版本记录：requirements-freeze.txt
+详细修复记录：repair-manifest.json
+依赖检查：pip-check.txt
+模块导入结果：import-check.json

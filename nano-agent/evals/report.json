@@ -1,0 +1,1890 @@
+[
+  {
+    "stop": true,
+    "subagents": true,
+    "dynamic": false,
+    "tasks": [
+      {
+        "name": "01-fix-bug",
+        "passed": true,
+        "status": "success",
+        "grade": "{\"decision\": \"allow\", \"reason\": \"acceptance passed\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop1_sub1_dynamic0\\01-fix-bug\\.nano_agent\\sessions\\e1da34bc517944ad991f0ad4e13cd95e\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1237,
+            "completion_tokens": 51,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11899997480213642
+          },
+          {
+            "prompt_tokens": 538,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.0697999494150281,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 4649,
+            "completion_tokens": 21,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10410009417682886,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 1315,
+            "completion_tokens": 55,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.13349996879696846
+          },
+          {
+            "prompt_tokens": 1392,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11150003410875797
+          },
+          {
+            "prompt_tokens": 1428,
+            "completion_tokens": 56,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11120003182440996
+          },
+          {
+            "prompt_tokens": 1506,
+            "completion_tokens": 13,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11770008131861687
+          }
+        ]
+      },
+      {
+        "name": "02-refactor",
+        "passed": true,
+        "status": "success",
+        "grade": "{\"decision\": \"allow\", \"reason\": \"acceptance passed\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop1_sub1_dynamic0\\02-refactor\\.nano_agent\\sessions\\79717715fea949ebb9671cba181abed8\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1242,
+            "completion_tokens": 51,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10559998918324709
+          },
+          {
+            "prompt_tokens": 538,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.05359994247555733,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 4649,
+            "completion_tokens": 21,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10139995720237494,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 1321,
+            "completion_tokens": 55,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11409993749111891
+          },
+          {
+            "prompt_tokens": 1396,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.12119999155402184
+          },
+          {
+            "prompt_tokens": 1468,
+            "completion_tokens": 61,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.13100006617605686
+          },
+          {
+            "prompt_tokens": 1550,
+            "completion_tokens": 13,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.1121999230235815
+          }
+        ]
+      },
+      {
+        "name": "03-json",
+        "passed": true,
+        "status": "success",
+        "grade": "{\"decision\": \"allow\", \"reason\": \"acceptance passed\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop1_sub1_dynamic0\\03-json\\.nano_agent\\sessions\\298f6d63cfd841a8bd2e136c7b328be1\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1235,
+            "completion_tokens": 51,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10190007742494345
+          },
+          {
+            "prompt_tokens": 538,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.05630007945001125,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 4649,
+            "completion_tokens": 21,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09790004696696997,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 1313,
+            "completion_tokens": 58,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10080006904900074
+          },
+          {
+            "prompt_tokens": 1393,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10089995339512825
+          },
+          {
+            "prompt_tokens": 1428,
+            "completion_tokens": 58,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.13130006846040487
+          },
+          {
+            "prompt_tokens": 1508,
+            "completion_tokens": 13,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11000002268701792
+          }
+        ]
+      },
+      {
+        "name": "04-csv-total",
+        "passed": true,
+        "status": "success",
+        "grade": "{\"decision\": \"allow\", \"reason\": \"acceptance passed\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop1_sub1_dynamic0\\04-csv-total\\.nano_agent\\sessions\\91e2c37b36e742fa94f58bbe8b28276d\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1235,
+            "completion_tokens": 51,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.12430001515895128
+          },
+          {
+            "prompt_tokens": 538,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.05680008325725794,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 4649,
+            "completion_tokens": 21,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.1007000682875514,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 1313,
+            "completion_tokens": 48,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11370005086064339
+          },
+          {
+            "prompt_tokens": 1382,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10180007666349411
+          },
+          {
+            "prompt_tokens": 1417,
+            "completion_tokens": 48,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.1210999907925725
+          },
+          {
+            "prompt_tokens": 1486,
+            "completion_tokens": 13,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10850001126527786
+          }
+        ]
+      },
+      {
+        "name": "05-search",
+        "passed": true,
+        "status": "success",
+        "grade": "{\"decision\": \"allow\", \"reason\": \"acceptance passed\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop1_sub1_dynamic0\\05-search\\.nano_agent\\sessions\\d06733b7f8274f73a119fe6fcd3b50d9\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1238,
+            "completion_tokens": 51,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11740007903426886
+          },
+          {
+            "prompt_tokens": 538,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.05549995694309473,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 4649,
+            "completion_tokens": 21,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10039994958788157,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 1317,
+            "completion_tokens": 49,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10219996329396963
+          },
+          {
+            "prompt_tokens": 1387,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10960001964122057
+          },
+          {
+            "prompt_tokens": 1422,
+            "completion_tokens": 49,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11300004553049803
+          },
+          {
+            "prompt_tokens": 1492,
+            "completion_tokens": 13,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11869997251778841
+          }
+        ]
+      }
+    ],
+    "passed": 5,
+    "tokens": 61628,
+    "ttft_ms": 0.10424858690904719,
+    "cached_ratio": null
+  },
+  {
+    "stop": true,
+    "subagents": true,
+    "dynamic": true,
+    "tasks": [
+      {
+        "name": "01-fix-bug",
+        "passed": true,
+        "status": "success",
+        "grade": "{\"decision\": \"allow\", \"reason\": \"acceptance passed\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop1_sub1_dynamic1\\01-fix-bug\\.nano_agent\\sessions\\bef3263ab0fd4a4c900a6c7b87168d23\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1247,
+            "completion_tokens": 51,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11560006532818079
+          },
+          {
+            "prompt_tokens": 538,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.05859998054802418,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 4649,
+            "completion_tokens": 21,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.1012999564409256,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 1325,
+            "completion_tokens": 55,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10740000288933516
+          },
+          {
+            "prompt_tokens": 1402,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.29859994538128376
+          },
+          {
+            "prompt_tokens": 1438,
+            "completion_tokens": 56,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11879997327923775
+          },
+          {
+            "prompt_tokens": 1516,
+            "completion_tokens": 13,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11100003030151129
+          }
+        ]
+      },
+      {
+        "name": "02-refactor",
+        "passed": true,
+        "status": "success",
+        "grade": "{\"decision\": \"allow\", \"reason\": \"acceptance passed\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop1_sub1_dynamic1\\02-refactor\\.nano_agent\\sessions\\50d5847d5f2e48a1af9eb679755e0fbe\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1252,
+            "completion_tokens": 51,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10569998994469643
+          },
+          {
+            "prompt_tokens": 538,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.05829997826367617,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 4649,
+            "completion_tokens": 21,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09759992826730013,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 1331,
+            "completion_tokens": 55,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11769996490329504
+          },
+          {
+            "prompt_tokens": 1406,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.1004999503493309
+          },
+          {
+            "prompt_tokens": 1478,
+            "completion_tokens": 61,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.41340000461786985
+          },
+          {
+            "prompt_tokens": 1560,
+            "completion_tokens": 13,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.12639991473406553
+          }
+        ]
+      },
+      {
+        "name": "03-json",
+        "passed": true,
+        "status": "success",
+        "grade": "{\"decision\": \"allow\", \"reason\": \"acceptance passed\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop1_sub1_dynamic1\\03-json\\.nano_agent\\sessions\\b62112ac435e41fa900d2bfe4362ef69\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1245,
+            "completion_tokens": 51,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09840005077421665
+          },
+          {
+            "prompt_tokens": 538,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.05550007335841656,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 4649,
+            "completion_tokens": 21,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09660003706812859,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 1323,
+            "completion_tokens": 58,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10380009189248085
+          },
+          {
+            "prompt_tokens": 1403,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10800000745803118
+          },
+          {
+            "prompt_tokens": 1438,
+            "completion_tokens": 58,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.1202999847009778
+          },
+          {
+            "prompt_tokens": 1518,
+            "completion_tokens": 13,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11579995043575764
+          }
+        ]
+      },
+      {
+        "name": "04-csv-total",
+        "passed": true,
+        "status": "success",
+        "grade": "{\"decision\": \"allow\", \"reason\": \"acceptance passed\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop1_sub1_dynamic1\\04-csv-total\\.nano_agent\\sessions\\8c045ddff4424096a34919cbd3f4d568\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1245,
+            "completion_tokens": 51,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11059991084039211
+          },
+          {
+            "prompt_tokens": 538,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.05740008782595396,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 4649,
+            "completion_tokens": 21,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09350001346319914,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 1323,
+            "completion_tokens": 48,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10379997547715902
+          },
+          {
+            "prompt_tokens": 1392,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10229996405541897
+          },
+          {
+            "prompt_tokens": 1427,
+            "completion_tokens": 48,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.15020009595900774
+          },
+          {
+            "prompt_tokens": 1496,
+            "completion_tokens": 13,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.32029999420046806
+          }
+        ]
+      },
+      {
+        "name": "05-search",
+        "passed": true,
+        "status": "success",
+        "grade": "{\"decision\": \"allow\", \"reason\": \"acceptance passed\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop1_sub1_dynamic1\\05-search\\.nano_agent\\sessions\\2c1aeea08018415ebb07354f6d7cb194\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1248,
+            "completion_tokens": 51,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09729992598295212
+          },
+          {
+            "prompt_tokens": 538,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.05859998054802418,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 4649,
+            "completion_tokens": 21,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09490002412348986,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 1327,
+            "completion_tokens": 49,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10699999984353781
+          },
+          {
+            "prompt_tokens": 1397,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10770000517368317
+          },
+          {
+            "prompt_tokens": 1432,
+            "completion_tokens": 49,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.12620002962648869
+          },
+          {
+            "prompt_tokens": 1502,
+            "completion_tokens": 13,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.12049998622387648
+          }
+        ]
+      }
+    ],
+    "passed": 5,
+    "tokens": 61878,
+    "ttft_ms": 0.12227428212229695,
+    "cached_ratio": null
+  },
+  {
+    "stop": true,
+    "subagents": false,
+    "dynamic": false,
+    "tasks": [
+      {
+        "name": "01-fix-bug",
+        "passed": true,
+        "status": "success",
+        "grade": "{\"decision\": \"allow\", \"reason\": \"acceptance passed\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop1_sub0_dynamic0\\01-fix-bug\\.nano_agent\\sessions\\f0e29b112b62486f993b19d231a0fab8\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1104,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09620003402233124
+          },
+          {
+            "prompt_tokens": 1416,
+            "completion_tokens": 55,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10639999527484179
+          },
+          {
+            "prompt_tokens": 1493,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10409997776150703
+          },
+          {
+            "prompt_tokens": 1528,
+            "completion_tokens": 56,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.1230000052601099
+          },
+          {
+            "prompt_tokens": 1606,
+            "completion_tokens": 13,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.1129999291151762
+          }
+        ]
+      },
+      {
+        "name": "02-refactor",
+        "passed": true,
+        "status": "success",
+        "grade": "{\"decision\": \"allow\", \"reason\": \"acceptance passed\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop1_sub0_dynamic0\\02-refactor\\.nano_agent\\sessions\\0f2d66ada3a24fd28f2642106981f9fb\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1109,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09300000965595245
+          },
+          {
+            "prompt_tokens": 1421,
+            "completion_tokens": 55,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.17190002836287022
+          },
+          {
+            "prompt_tokens": 1497,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10880001354962587
+          },
+          {
+            "prompt_tokens": 1569,
+            "completion_tokens": 61,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.12350000906735659
+          },
+          {
+            "prompt_tokens": 1651,
+            "completion_tokens": 13,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.1105000264942646
+          }
+        ]
+      },
+      {
+        "name": "03-json",
+        "passed": true,
+        "status": "success",
+        "grade": "{\"decision\": \"allow\", \"reason\": \"acceptance passed\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop1_sub0_dynamic0\\03-json\\.nano_agent\\sessions\\c0849a762737481a823d42f804ee11b6\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1102,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09109999518841505
+          },
+          {
+            "prompt_tokens": 1414,
+            "completion_tokens": 58,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.1050999853760004
+          },
+          {
+            "prompt_tokens": 1493,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11420005466789007
+          },
+          {
+            "prompt_tokens": 1529,
+            "completion_tokens": 58,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11909997556358576
+          },
+          {
+            "prompt_tokens": 1608,
+            "completion_tokens": 13,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11559994891285896
+          }
+        ]
+      },
+      {
+        "name": "04-csv-total",
+        "passed": true,
+        "status": "success",
+        "grade": "{\"decision\": \"allow\", \"reason\": \"acceptance passed\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop1_sub0_dynamic0\\04-csv-total\\.nano_agent\\sessions\\4d2e8d8bb6c24e499e9bfbe927d68ff0\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1102,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09370001498609781
+          },
+          {
+            "prompt_tokens": 1414,
+            "completion_tokens": 48,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10259996633976698
+          },
+          {
+            "prompt_tokens": 1483,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11190003715455532
+          },
+          {
+            "prompt_tokens": 1518,
+            "completion_tokens": 48,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11560006532818079
+          },
+          {
+            "prompt_tokens": 1587,
+            "completion_tokens": 13,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11809996794909239
+          }
+        ]
+      },
+      {
+        "name": "05-search",
+        "passed": true,
+        "status": "success",
+        "grade": "{\"decision\": \"allow\", \"reason\": \"acceptance passed\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop1_sub0_dynamic0\\05-search\\.nano_agent\\sessions\\a8ceaf03df5a44b88a50f1658a427258\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1105,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10390009265393019
+          },
+          {
+            "prompt_tokens": 1417,
+            "completion_tokens": 49,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10910001583397388
+          },
+          {
+            "prompt_tokens": 1487,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11049991007894278
+          },
+          {
+            "prompt_tokens": 1522,
+            "completion_tokens": 49,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.12580002658069134
+          },
+          {
+            "prompt_tokens": 1593,
+            "completion_tokens": 13,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11939997784793377
+          }
+        ]
+      }
+    ],
+    "passed": 5,
+    "tokens": 36680,
+    "ttft_ms": 0.11224400252103806,
+    "cached_ratio": null
+  },
+  {
+    "stop": true,
+    "subagents": false,
+    "dynamic": true,
+    "tasks": [
+      {
+        "name": "01-fix-bug",
+        "passed": true,
+        "status": "success",
+        "grade": "{\"decision\": \"allow\", \"reason\": \"acceptance passed\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop1_sub0_dynamic1\\01-fix-bug\\.nano_agent\\sessions\\1f8bfb4679b24080b0b1df161141982b\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1114,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09920005686581135
+          },
+          {
+            "prompt_tokens": 1426,
+            "completion_tokens": 55,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11370005086064339
+          },
+          {
+            "prompt_tokens": 1503,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10699999984353781
+          },
+          {
+            "prompt_tokens": 1538,
+            "completion_tokens": 56,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.12500002048909664
+          },
+          {
+            "prompt_tokens": 1616,
+            "completion_tokens": 13,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.13450009282678366
+          }
+        ]
+      },
+      {
+        "name": "02-refactor",
+        "passed": true,
+        "status": "success",
+        "grade": "{\"decision\": \"allow\", \"reason\": \"acceptance passed\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop1_sub0_dynamic1\\02-refactor\\.nano_agent\\sessions\\97dec1fa9546431c8602d655a0d76518\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1119,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09689992293715477
+          },
+          {
+            "prompt_tokens": 1431,
+            "completion_tokens": 55,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.112100038677454
+          },
+          {
+            "prompt_tokens": 1507,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11669995728880167
+          },
+          {
+            "prompt_tokens": 1579,
+            "completion_tokens": 61,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.12440001592040062
+          },
+          {
+            "prompt_tokens": 1661,
+            "completion_tokens": 13,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.13299996498972178
+          }
+        ]
+      },
+      {
+        "name": "03-json",
+        "passed": true,
+        "status": "success",
+        "grade": "{\"decision\": \"allow\", \"reason\": \"acceptance passed\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop1_sub0_dynamic1\\03-json\\.nano_agent\\sessions\\e54546b95a3849f0964f7962d344c949\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1112,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.14670006930828094
+          },
+          {
+            "prompt_tokens": 1424,
+            "completion_tokens": 58,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10990002192556858
+          },
+          {
+            "prompt_tokens": 1503,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10880001354962587
+          },
+          {
+            "prompt_tokens": 1539,
+            "completion_tokens": 58,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.12510002125054598
+          },
+          {
+            "prompt_tokens": 1618,
+            "completion_tokens": 13,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11669995728880167
+          }
+        ]
+      },
+      {
+        "name": "04-csv-total",
+        "passed": true,
+        "status": "success",
+        "grade": "{\"decision\": \"allow\", \"reason\": \"acceptance passed\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop1_sub0_dynamic1\\04-csv-total\\.nano_agent\\sessions\\3a1f18800efe4953b513f71828c0e2a1\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1112,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09930005762726068
+          },
+          {
+            "prompt_tokens": 1424,
+            "completion_tokens": 48,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11340004857629538
+          },
+          {
+            "prompt_tokens": 1493,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11420005466789007
+          },
+          {
+            "prompt_tokens": 1528,
+            "completion_tokens": 48,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.1354999840259552
+          },
+          {
+            "prompt_tokens": 1597,
+            "completion_tokens": 13,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.12260000221431255
+          }
+        ]
+      },
+      {
+        "name": "05-search",
+        "passed": true,
+        "status": "success",
+        "grade": "{\"decision\": \"allow\", \"reason\": \"acceptance passed\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop1_sub0_dynamic1\\05-search\\.nano_agent\\sessions\\6d7472a12c064af995f843d334f7fba0\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1115,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.0980000477284193
+          },
+          {
+            "prompt_tokens": 1427,
+            "completion_tokens": 49,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10850001126527786
+          },
+          {
+            "prompt_tokens": 1497,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11270004324615002
+          },
+          {
+            "prompt_tokens": 1532,
+            "completion_tokens": 49,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.13139995280653238
+          },
+          {
+            "prompt_tokens": 1603,
+            "completion_tokens": 13,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.12340000830590725
+          }
+        ]
+      }
+    ],
+    "passed": 5,
+    "tokens": 36930,
+    "ttft_ms": 0.11714801657944918,
+    "cached_ratio": null
+  },
+  {
+    "stop": false,
+    "subagents": true,
+    "dynamic": false,
+    "tasks": [
+      {
+        "name": "01-fix-bug",
+        "passed": false,
+        "status": "success",
+        "grade": "{\"decision\": \"block\", \"reason\": \"acceptance failed: AssertionError: \"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop0_sub1_dynamic0\\01-fix-bug\\.nano_agent\\sessions\\42b379f410d24427ba4c887d4a1e4370\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1237,
+            "completion_tokens": 51,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10290008503943682
+          },
+          {
+            "prompt_tokens": 538,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11809996794909239,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 4649,
+            "completion_tokens": 21,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09900005534291267,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 1315,
+            "completion_tokens": 55,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11540006380528212
+          },
+          {
+            "prompt_tokens": 1392,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11040002573281527
+          }
+        ]
+      },
+      {
+        "name": "02-refactor",
+        "passed": false,
+        "status": "success",
+        "grade": "{\"decision\": \"block\", \"reason\": \"acceptance failed: ImportError: cannot import name 'double' from 'util' (D:\\\\nano-agent\\\\work\\\\eval-runs\\\\e8d2f4bc8ee64a02807bf3da24d32f64\\\\stop0_sub1_dynamic0\\\\02-refactor\\\\util.py)\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop0_sub1_dynamic0\\02-refactor\\.nano_agent\\sessions\\eb26e4bf4a724c14a1f96e980a8916ac\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1242,
+            "completion_tokens": 51,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10079995263367891
+          },
+          {
+            "prompt_tokens": 538,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.05710008554160595,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 4649,
+            "completion_tokens": 21,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10019994806498289,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 1321,
+            "completion_tokens": 55,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10740000288933516
+          },
+          {
+            "prompt_tokens": 1396,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10710000060498714
+          }
+        ]
+      },
+      {
+        "name": "03-json",
+        "passed": false,
+        "status": "success",
+        "grade": "{\"decision\": \"block\", \"reason\": \"acceptance failed: AssertionError: \"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop0_sub1_dynamic0\\03-json\\.nano_agent\\sessions\\68f2b39d2ea448349e14e298e2f22359\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1235,
+            "completion_tokens": 51,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09430001955479383
+          },
+          {
+            "prompt_tokens": 538,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.05779997445642948,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 4649,
+            "completion_tokens": 21,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.0985999358817935,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 1313,
+            "completion_tokens": 58,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10270008351653814
+          },
+          {
+            "prompt_tokens": 1393,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.38029998540878296
+          }
+        ]
+      },
+      {
+        "name": "04-csv-total",
+        "passed": false,
+        "status": "success",
+        "grade": "{\"decision\": \"block\", \"reason\": \"acceptance failed: AssertionError: \"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop0_sub1_dynamic0\\04-csv-total\\.nano_agent\\sessions\\5ac9a5b7869a479e8bb0d514333fce75\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1235,
+            "completion_tokens": 51,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.17899996601045132
+          },
+          {
+            "prompt_tokens": 538,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.08389994036406279,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 4649,
+            "completion_tokens": 21,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11739996261894703,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 1313,
+            "completion_tokens": 48,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11519994586706161
+          },
+          {
+            "prompt_tokens": 1382,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.130099942907691
+          }
+        ]
+      },
+      {
+        "name": "05-search",
+        "passed": false,
+        "status": "success",
+        "grade": "{\"decision\": \"block\", \"reason\": \"acceptance failed: AssertionError: \"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop0_sub1_dynamic0\\05-search\\.nano_agent\\sessions\\16601ecc671b4c1890903a02ee04158d\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1238,
+            "completion_tokens": 51,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10159995872527361
+          },
+          {
+            "prompt_tokens": 538,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.058699981309473515,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 4649,
+            "completion_tokens": 21,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10040006600320339,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 1317,
+            "completion_tokens": 49,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11080002877861261
+          },
+          {
+            "prompt_tokens": 1387,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.1295000547543168
+          }
+        ]
+      }
+    ],
+    "passed": 0,
+    "tokens": 46586,
+    "ttft_ms": 0.11514800135046244,
+    "cached_ratio": null
+  },
+  {
+    "stop": false,
+    "subagents": true,
+    "dynamic": true,
+    "tasks": [
+      {
+        "name": "01-fix-bug",
+        "passed": false,
+        "status": "success",
+        "grade": "{\"decision\": \"block\", \"reason\": \"acceptance failed: AssertionError: \"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop0_sub1_dynamic1\\01-fix-bug\\.nano_agent\\sessions\\6b34ac6a59634b328c3ffffe6808a53e\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1247,
+            "completion_tokens": 51,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10619999375194311
+          },
+          {
+            "prompt_tokens": 538,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.05829997826367617,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 4649,
+            "completion_tokens": 21,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10460009798407555,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 1325,
+            "completion_tokens": 55,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11850008741021156
+          },
+          {
+            "prompt_tokens": 1402,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11460005771368742
+          }
+        ]
+      },
+      {
+        "name": "02-refactor",
+        "passed": false,
+        "status": "success",
+        "grade": "{\"decision\": \"block\", \"reason\": \"acceptance failed: ImportError: cannot import name 'double' from 'util' (D:\\\\nano-agent\\\\work\\\\eval-runs\\\\e8d2f4bc8ee64a02807bf3da24d32f64\\\\stop0_sub1_dynamic1\\\\02-refactor\\\\util.py)\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop0_sub1_dynamic1\\02-refactor\\.nano_agent\\sessions\\539fe36a51d6429abff267c05277cdbf\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1252,
+            "completion_tokens": 51,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09790004696696997
+          },
+          {
+            "prompt_tokens": 538,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.05650008097290993,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 4649,
+            "completion_tokens": 21,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09629991836845875,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 1331,
+            "completion_tokens": 55,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11110003106296062
+          },
+          {
+            "prompt_tokens": 1406,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.20519993267953396
+          }
+        ]
+      },
+      {
+        "name": "03-json",
+        "passed": false,
+        "status": "success",
+        "grade": "{\"decision\": \"block\", \"reason\": \"acceptance failed: AssertionError: \"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop0_sub1_dynamic1\\03-json\\.nano_agent\\sessions\\dfcb273c35544640a5a74950bd727cf9\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1245,
+            "completion_tokens": 51,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.37919997703284025
+          },
+          {
+            "prompt_tokens": 538,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.05709996912628412,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 4649,
+            "completion_tokens": 21,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10219996329396963,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 1323,
+            "completion_tokens": 58,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11120003182440996
+          },
+          {
+            "prompt_tokens": 1403,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10519998613744974
+          }
+        ]
+      },
+      {
+        "name": "04-csv-total",
+        "passed": false,
+        "status": "success",
+        "grade": "{\"decision\": \"block\", \"reason\": \"acceptance failed: AssertionError: \"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop0_sub1_dynamic1\\04-csv-total\\.nano_agent\\sessions\\e439b37aeca545f1a3db8b50901e5c58\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1245,
+            "completion_tokens": 51,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10579999070614576
+          },
+          {
+            "prompt_tokens": 538,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.058399979025125504,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 4649,
+            "completion_tokens": 21,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.12019998393952847,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 1323,
+            "completion_tokens": 48,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10760000441223383
+          },
+          {
+            "prompt_tokens": 1392,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.1078000059351325
+          }
+        ]
+      },
+      {
+        "name": "05-search",
+        "passed": false,
+        "status": "success",
+        "grade": "{\"decision\": \"block\", \"reason\": \"acceptance failed: AssertionError: \"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop0_sub1_dynamic1\\05-search\\.nano_agent\\sessions\\26f32f3c80094ca3955a55aae96eb061\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1248,
+            "completion_tokens": 51,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.1023999648168683
+          },
+          {
+            "prompt_tokens": 538,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.058699981309473515,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 4649,
+            "completion_tokens": 21,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09680003859102726,
+            "scope": "subagent"
+          },
+          {
+            "prompt_tokens": 1327,
+            "completion_tokens": 49,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.112100038677454
+          },
+          {
+            "prompt_tokens": 1397,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.116499955765903
+          }
+        ]
+      }
+    ],
+    "passed": 0,
+    "tokens": 46736,
+    "ttft_ms": 0.11241600383073092,
+    "cached_ratio": null
+  },
+  {
+    "stop": false,
+    "subagents": false,
+    "dynamic": false,
+    "tasks": [
+      {
+        "name": "01-fix-bug",
+        "passed": false,
+        "status": "success",
+        "grade": "{\"decision\": \"block\", \"reason\": \"acceptance failed: AssertionError: \"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop0_sub0_dynamic0\\01-fix-bug\\.nano_agent\\sessions\\f9d62ba2bac84b998cc0d36879b9399c\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1104,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09470002260059118
+          },
+          {
+            "prompt_tokens": 1416,
+            "completion_tokens": 55,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11330004781484604
+          },
+          {
+            "prompt_tokens": 1493,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11519994586706161
+          }
+        ]
+      },
+      {
+        "name": "02-refactor",
+        "passed": false,
+        "status": "success",
+        "grade": "{\"decision\": \"block\", \"reason\": \"acceptance failed: ImportError: cannot import name 'double' from 'util' (D:\\\\nano-agent\\\\work\\\\eval-runs\\\\e8d2f4bc8ee64a02807bf3da24d32f64\\\\stop0_sub0_dynamic0\\\\02-refactor\\\\util.py)\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop0_sub0_dynamic0\\02-refactor\\.nano_agent\\sessions\\c269bc1f645b488cb07ddce53c9db3ec\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1109,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10220007970929146
+          },
+          {
+            "prompt_tokens": 1421,
+            "completion_tokens": 55,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.12869993224740028
+          },
+          {
+            "prompt_tokens": 1497,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11110003106296062
+          }
+        ]
+      },
+      {
+        "name": "03-json",
+        "passed": false,
+        "status": "success",
+        "grade": "{\"decision\": \"block\", \"reason\": \"acceptance failed: AssertionError: \"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop0_sub0_dynamic0\\03-json\\.nano_agent\\sessions\\a823af53e8bf4ca7be68115584472d3c\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1102,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.27409999165683985
+          },
+          {
+            "prompt_tokens": 1414,
+            "completion_tokens": 58,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10629999451339245
+          },
+          {
+            "prompt_tokens": 1493,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10880001354962587
+          }
+        ]
+      },
+      {
+        "name": "04-csv-total",
+        "passed": false,
+        "status": "success",
+        "grade": "{\"decision\": \"block\", \"reason\": \"acceptance failed: AssertionError: \"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop0_sub0_dynamic0\\04-csv-total\\.nano_agent\\sessions\\fa66929fff2b4835a4967340f16a5593\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1102,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09240000508725643
+          },
+          {
+            "prompt_tokens": 1414,
+            "completion_tokens": 48,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10830000974237919
+          },
+          {
+            "prompt_tokens": 1483,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11290004476904869
+          }
+        ]
+      },
+      {
+        "name": "05-search",
+        "passed": false,
+        "status": "success",
+        "grade": "{\"decision\": \"block\", \"reason\": \"acceptance failed: AssertionError: \"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop0_sub0_dynamic0\\05-search\\.nano_agent\\sessions\\6f4e915847b2422986f429446a9d5f9c\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1105,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09629991836845875
+          },
+          {
+            "prompt_tokens": 1417,
+            "completion_tokens": 49,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10710000060498714
+          },
+          {
+            "prompt_tokens": 1487,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10539998766034842
+          }
+        ]
+      }
+    ],
+    "passed": 0,
+    "tokens": 20632,
+    "ttft_ms": 0.11845333501696587,
+    "cached_ratio": null
+  },
+  {
+    "stop": false,
+    "subagents": false,
+    "dynamic": true,
+    "tasks": [
+      {
+        "name": "01-fix-bug",
+        "passed": false,
+        "status": "success",
+        "grade": "{\"decision\": \"block\", \"reason\": \"acceptance failed: AssertionError: \"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop0_sub0_dynamic1\\01-fix-bug\\.nano_agent\\sessions\\03de46134cd141f9a3d87be617529bbc\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1114,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10339997243136168
+          },
+          {
+            "prompt_tokens": 1426,
+            "completion_tokens": 55,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.1097000204026699
+          },
+          {
+            "prompt_tokens": 1503,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.1047999830916524
+          }
+        ]
+      },
+      {
+        "name": "02-refactor",
+        "passed": false,
+        "status": "success",
+        "grade": "{\"decision\": \"block\", \"reason\": \"acceptance failed: ImportError: cannot import name 'double' from 'util' (D:\\\\nano-agent\\\\work\\\\eval-runs\\\\e8d2f4bc8ee64a02807bf3da24d32f64\\\\stop0_sub0_dynamic1\\\\02-refactor\\\\util.py)\"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop0_sub0_dynamic1\\02-refactor\\.nano_agent\\sessions\\10f89aee8b6b40f584caa4b98d469e12\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1119,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10439998004585505
+          },
+          {
+            "prompt_tokens": 1431,
+            "completion_tokens": 55,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10409997776150703
+          },
+          {
+            "prompt_tokens": 1507,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10880001354962587
+          }
+        ]
+      },
+      {
+        "name": "03-json",
+        "passed": false,
+        "status": "success",
+        "grade": "{\"decision\": \"block\", \"reason\": \"acceptance failed: AssertionError: \"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop0_sub0_dynamic1\\03-json\\.nano_agent\\sessions\\402af7a2fcf24aa1adcfcabafce7380e\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1112,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09770004544407129
+          },
+          {
+            "prompt_tokens": 1424,
+            "completion_tokens": 58,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11330004781484604
+          },
+          {
+            "prompt_tokens": 1503,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.1118999207392335
+          }
+        ]
+      },
+      {
+        "name": "04-csv-total",
+        "passed": false,
+        "status": "success",
+        "grade": "{\"decision\": \"block\", \"reason\": \"acceptance failed: AssertionError: \"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop0_sub0_dynamic1\\04-csv-total\\.nano_agent\\sessions\\a36c6df1df9740fdbae6c1b52a35cfe4\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1112,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09560002945363522
+          },
+          {
+            "prompt_tokens": 1424,
+            "completion_tokens": 48,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.10910001583397388
+          },
+          {
+            "prompt_tokens": 1493,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11000002268701792
+          }
+        ]
+      },
+      {
+        "name": "05-search",
+        "passed": false,
+        "status": "success",
+        "grade": "{\"decision\": \"block\", \"reason\": \"acceptance failed: AssertionError: \"}\r\n",
+        "session": "D:\\nano-agent\\work\\eval-runs\\e8d2f4bc8ee64a02807bf3da24d32f64\\stop0_sub0_dynamic1\\05-search\\.nano_agent\\sessions\\e74fac26d7144168bbbb2ae2881da04a\\session.jsonl",
+        "metrics": [
+          {
+            "prompt_tokens": 1115,
+            "completion_tokens": 47,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.09380001574754715
+          },
+          {
+            "prompt_tokens": 1427,
+            "completion_tokens": 49,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.11630007065832615
+          },
+          {
+            "prompt_tokens": 1497,
+            "completion_tokens": 15,
+            "cached_tokens": null,
+            "estimated": true,
+            "ttft_ms": 0.1086000120267272
+          }
+        ]
+      }
+    ],
+    "passed": 0,
+    "tokens": 20782,
+    "ttft_ms": 0.10610000851253669,
+    "cached_ratio": null
+  }
+]

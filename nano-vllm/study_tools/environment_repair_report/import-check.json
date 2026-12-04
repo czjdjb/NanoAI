@@ -1,0 +1,14 @@
+{
+  "python": "3.12.15",
+  "python_executable": "/home/chn/nano-vllm/.venv/bin/python",
+  "torch": "2.13.0+cu132",
+  "torch_cuda": "13.2",
+  "triton": "3.7.1",
+  "transformers": "4.57.6",
+  "flash-attn": "2.8.3.post2+sm120.torch213.nanovllm",
+  "flash_attn_native": "/home/chn/nano-vllm/.venv/lib/python3.12/site-packages/flash_attn_2_cuda.cpython-312-x86_64-linux-gnu.so",
+  "nano-vllm": "0.2.0",
+  "nanovllm_source": "/home/chn/nano-vllm/nanovllm/__init__.py",
+  "required_imports": "passed",
+  "example_execution": "not run, left to user"
+}

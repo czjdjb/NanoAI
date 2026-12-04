@@ -1,0 +1,1 @@
+Locate the exact needle value in research.txt and write only that value into answer.txt.

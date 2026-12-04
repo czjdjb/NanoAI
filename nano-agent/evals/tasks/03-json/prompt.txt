@@ -1,0 +1,1 @@
+Write report.json as a JSON object with exactly status="ok" and count=3.
