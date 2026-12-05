@@ -100,7 +100,7 @@ class LLMEngine:
     def is_finished(self):
         return self.scheduler.is_finished()
     
-    # 产生
+    # 产生token
     def generate(
         self,
         prompts: list[str] | list[list[int]],
