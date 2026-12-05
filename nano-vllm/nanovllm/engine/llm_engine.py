@@ -87,15 +87,20 @@ class LLMEngine:
         seqs, is_prefill = self.scheduler.schedule()
         # 用来统计本轮用了多少token
         num_tokens = sum(seq.num_scheduled_tokens for seq in seqs) if is_prefill else -len(seqs)
-        # 
+        # 把seq交给model计算一轮
         token_ids = self.model_runner.call("run", seqs, is_prefill)
+        # 对seq状态进行更新
         self.scheduler.postprocess(seqs, token_ids, is_prefill)
+        # 把输出打包
         outputs = [(seq.seq_id, seq.completion_token_ids) for seq in seqs if seq.is_finished]
+        # 返回本轮完成的结果以及 处理的token数
         return outputs, num_tokens
-
+    
+    # 判断所有已提交的请求是否全部生成完毕
     def is_finished(self):
         return self.scheduler.is_finished()
-
+    
+    # 产生
     def generate(
         self,
         prompts: list[str] | list[list[int]],
