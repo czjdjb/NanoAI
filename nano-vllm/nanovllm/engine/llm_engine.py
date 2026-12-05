@@ -67,22 +67,27 @@ class LLMEngine:
         self.scheduler = Scheduler(config)
         # 退出的时候自动清理多卡进程和gpu资源（exit函数里面的）
         atexit.register(self.exit)
-    
+    # 退出时候的处理
     def exit(self):
         self.model_runner.call("exit")
         del self.model_runner
         for p in self.ps:
             p.join()
-
+    # 接收并注册函数
+    # 将输入的字符串token化 然后变成seq 最后放入调度器
     def add_request(self, prompt: str | list[int], sampling_params: SamplingParams):
         if isinstance(prompt, str):
             prompt = self.tokenizer.encode(prompt)
         seq = Sequence(prompt, sampling_params)
         self.scheduler.add(seq)
-
+    # 单步推理循环
+    # 先进行调度
     def step(self):
+        # 选择这一轮要进行计算的名单
         seqs, is_prefill = self.scheduler.schedule()
+        # 用来统计本轮用了多少token
         num_tokens = sum(seq.num_scheduled_tokens for seq in seqs) if is_prefill else -len(seqs)
+        # 
         token_ids = self.model_runner.call("run", seqs, is_prefill)
         self.scheduler.postprocess(seqs, token_ids, is_prefill)
         outputs = [(seq.seq_id, seq.completion_token_ids) for seq in seqs if seq.is_finished]
