@@ -1,0 +1,12 @@
+{
+  "requests_submitted": 3,
+  "batches_submitted": 29,
+  "max_inflight_batches": 2,
+  "batches_completed": 29,
+  "mixed_batches": 1,
+  "cpu_preparations_while_gpu_pending": 18,
+  "verification_batches": 7,
+  "proposed_tokens": 19,
+  "accepted_tokens": 4,
+  "rejected_proposals": 6
+}

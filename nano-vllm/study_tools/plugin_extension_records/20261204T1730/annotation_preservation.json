@@ -1,0 +1,33 @@
+{
+  "status": "PASS",
+  "unchanged_original_files": [
+    "bench.py",
+    "example.py",
+    "nanovllm/__init__.py",
+    "nanovllm/config.py",
+    "nanovllm/engine/block_manager.py",
+    "nanovllm/engine/llm_engine.py",
+    "nanovllm/engine/model_runner.py",
+    "nanovllm/engine/scheduler.py",
+    "nanovllm/engine/sequence.py",
+    "nanovllm/layers/activation.py",
+    "nanovllm/layers/attention.py",
+    "nanovllm/layers/embed_head.py",
+    "nanovllm/layers/layernorm.py",
+    "nanovllm/layers/linear.py",
+    "nanovllm/layers/rotary_embedding.py",
+    "nanovllm/layers/sampler.py",
+    "nanovllm/llm.py",
+    "nanovllm/models/qwen3.py",
+    "nanovllm/sampling_params.py",
+    "nanovllm/utils/context.py",
+    "nanovllm/utils/loader.py",
+    "pyproject.toml"
+  ],
+  "unchanged_count": 22,
+  "reading_roadmap_original_bytes": 7557,
+  "reading_roadmap_original_prefix_unchanged": true,
+  "reading_roadmap_append_bytes": 5057,
+  "reading_roadmap_other_suffix_bytes": 0,
+  "tested_extension_source_hashes_match": true
+}

@@ -41,21 +41,33 @@ class LLMEngine:
         # 对Sequence进行初始化 不是对实例的属性进行修改 此处还没有创建sequence的实例
         # 此处可以看作是对Sequence的实例进行默认值的修改
         Sequence.block_size = config.kvcache_block_size
+        # 子进程列表 保存所有的新启动的子进程的对象
         self.ps = []
+        # 子进程的唤醒信号
         self.events = []
+        # 多进程的管理器
+        # linux上启动进程的两种方式
+        # fork（默认，直接克隆）
+        # spawn（从零重开）
         ctx = mp.get_context("spawn")
+        # 对所有的卡循环
+        # 多卡的时候主进程再唤醒多个子进程
         for i in range(1, config.tensor_parallel_size):
             event = ctx.Event()
             process = ctx.Process(target=ModelRunner, args=(config, i, event))
             process.start()
             self.ps.append(process)
             self.events.append(event)
+        # 对模型进程初始化
+        # 与GPU的SIMT不同 这里的所有子进程都需要在后面手动分配任务
         self.model_runner = ModelRunner(config, 0, self.events)
         self.tokenizer = AutoTokenizer.from_pretrained(config.model, use_fast=True)
         config.eos = self.tokenizer.eos_token_id
+        # 调度器
         self.scheduler = Scheduler(config)
+        # 退出的时候自动清理多卡进程和gpu资源（exit函数里面的）
         atexit.register(self.exit)
-
+    
     def exit(self):
         self.model_runner.call("exit")
         del self.model_runner
