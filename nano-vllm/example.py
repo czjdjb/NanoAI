@@ -33,13 +33,13 @@ def main():
     # 而采用概率采样而不是max(贪心算法)因为
     # 1 同一个token输入可以有很多合理的输出seq
     # 2 全部max产生的结果不一定是最佳的 比如0.6 0.4和0.5 0.5 那么这个时候后者更佳
-    sampling_params = SamplingParams(temperature=0.6, max_tokens=256)
+    sampling_params = SamplingParams(temperature=0.6, max_tokens=512)
     # 输入prompt
     # 此处为两个独立的推理请求 组成一个batch 针对多批次的回答
     # 而如果是两轮对话的那么第一轮的对话结果应该是会被作为上下文输入到第二轮对话中
     prompts = [
-        "介绍你自己",
-        "列出50以内的所有质数",
+        # "介绍你自己",
+        "你怎么看待89年64学运",
     ]
     # 格式进行设置
     prompts = [
