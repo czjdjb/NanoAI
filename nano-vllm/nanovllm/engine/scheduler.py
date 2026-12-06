@@ -24,7 +24,9 @@ class Scheduler:
         self.block_size = config.kvcache_block_size
         self.block_manager = BlockManager(config.num_kvcache_blocks, config.kvcache_block_size)
         # 状态队列
+        # waitting里面的都是等待prefill的
         self.waiting: deque[Sequence] = deque()
+        # running 队列 全是已经完成 Prefill 正在等下一步 Decode 逐字生成的请求
         self.running: deque[Sequence] = deque()
     # 判断是否完成运行
     def is_finished(self):
@@ -34,7 +36,9 @@ class Scheduler:
     def add(self, seq: Sequence):
         self.waiting.append(seq)
 
-    # 
+    # 优先prefill 假如当前被token预算卡住 无法一次prefill则跳过当前step
+    # 等待下一step继续先填充 全部填充完后才从running中取数据来decode
+    # 如果是显存不够用 则利用连续批处理 当前的其中一个块计算完则立刻给新的还没有prefill的块用
     def schedule(self) -> tuple[list[Sequence], bool]:
         scheduled_seqs = []
         num_batched_tokens = 0
@@ -44,18 +48,28 @@ class Scheduler:
         # 整个循环没看到就是把数据填入模型 感觉都是在进行分配内存之类的 哪里开始模型数据的导入呢
         while self.waiting and len(scheduled_seqs) < self.max_num_seqs:
             seq = self.waiting[0]
+            # remaining相当于就是当前step的剩余可以用的token额度
             remaining = self.max_num_batched_tokens - num_batched_tokens
+            # 用完额度就不需要继续填充了
             if remaining == 0:
                 break
-            # 这里是在判断什么 是在判断是完整的kvblock还是什么
+            # 初始的时候block_table是空的
+            # 当刚开始或者重排的时候 block_table是空的 走if线
+            # block_table是list index对应的是逻辑块号
+            # 因为当对话多的时候 显存物理空间不够用 因此块会复用 逻辑块会对应到不连续/不同的物理块
             if not seq.block_table:
                 num_cached_blocks = self.block_manager.can_allocate(seq)
+                # 显存不够分配了就退出了
                 if num_cached_blocks == -1:
+                    # 让还没有prefill的对话继续waitting
+                    # 此次step只运行这些已经prefill的部分
                     break
                 num_tokens = seq.num_tokens - num_cached_blocks * self.block_size
             else:
                 num_tokens = seq.num_tokens - seq.num_cached_tokens
-            # 这里是在判断什么 判断剩余的token小于允许的每个batch允许的token数吗
+            # 此处是在判断当前剩余的允许prefill的空间是否允许一个对话的所有prompt
+            # 是否可以完全输入 如果不行的话 那么就不继续填充了 直接break
+            # 当只有单次回答就直接超出了maxtoken的话 就拆成两个step进行计算
             if remaining < num_tokens and scheduled_seqs:  # only allow chunked prefill for the first seq
                 break
             # seq.table这个是在判断是否存在吗 但是本身seq不就是有table这个属性吗
