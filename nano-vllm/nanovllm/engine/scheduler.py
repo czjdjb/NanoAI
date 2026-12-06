@@ -91,13 +91,17 @@ class Scheduler:
             seq.num_scheduled_tokens = min(num_tokens, remaining)
             # 收集单回答实际被prefill了多少token
             num_batched_tokens += seq.num_scheduled_tokens
+            # 只有当前seq的所有的token全部prefill了才切换成running状态准备decode
+            # 针对B区不足时候的准备
             if seq.num_cached_tokens + seq.num_scheduled_tokens == seq.num_tokens:
                 # 状态切换 针对枚举体
                 seq.status = SequenceStatus.RUNNING
                 self.waiting.popleft()
                 self.running.append(seq)
             scheduled_seqs.append(seq)
-
+        # 此处只要就是scheduled_seqs有一个seq 那么即使剩余全是空的 也进行prefill
+        # 而不进行decode 所以可以尝试进行更改 比如加入decode和prefill混合
+        # 引入混合批处理 Mixed Batching
         if scheduled_seqs:
             return scheduled_seqs, True
 
