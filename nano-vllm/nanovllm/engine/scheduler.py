@@ -1,4 +1,7 @@
 # scheduler的作用是 决定这轮算哪些 seq，以及在 BlockManager 的账本上给它们登记逻辑 KV 块号
+# 具体职责： 
+# 在每个 step() 开始前，在显存块上限、序列数上限和 token 预算三重约束下，
+# 决定“本轮算哪些请求、每条算几个 token、属于 Prefill 还是 Decode
 # deque是双端队列
 from collections import deque
 
@@ -11,12 +14,16 @@ class Scheduler:
 
     def __init__(self, config: Config):
         # 此处同步config的参数
+        # 三个硬约束
+        # max_num_seqs 单步并行提问的数量->chat
+        # max_num_batched_tokens：单步的token上限->token
+        # block_manager 空闲块数量->显存
         self.max_num_seqs = config.max_num_seqs
         self.max_num_batched_tokens = config.max_num_batched_tokens
         self.eos = config.eos
         self.block_size = config.kvcache_block_size
         self.block_manager = BlockManager(config.num_kvcache_blocks, config.kvcache_block_size)
-        # seq的运行池
+        # 状态队列
         self.waiting: deque[Sequence] = deque()
         self.running: deque[Sequence] = deque()
     # 判断是否完成运行
