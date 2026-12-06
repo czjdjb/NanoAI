@@ -1,3 +1,4 @@
+# scheduler的作用是 决定这轮算哪些 seq，以及在 BlockManager 的账本上给它们登记逻辑 KV 块号
 # deque是双端队列
 from collections import deque
 
@@ -32,11 +33,14 @@ class Scheduler:
         num_batched_tokens = 0
 
         # prefill
+        # waiting 空了，或者本轮已选中的请求数达到
+        # 整个循环没看到就是把数据填入模型 感觉都是在进行分配内存之类的 哪里开始模型数据的导入呢
         while self.waiting and len(scheduled_seqs) < self.max_num_seqs:
             seq = self.waiting[0]
             remaining = self.max_num_batched_tokens - num_batched_tokens
             if remaining == 0:
                 break
+            # 这里是在判断什么 是在判断是完整的kvblock还是什么
             if not seq.block_table:
                 num_cached_blocks = self.block_manager.can_allocate(seq)
                 if num_cached_blocks == -1:
@@ -44,13 +48,18 @@ class Scheduler:
                 num_tokens = seq.num_tokens - num_cached_blocks * self.block_size
             else:
                 num_tokens = seq.num_tokens - seq.num_cached_tokens
+            # 这里是在判断什么 判断剩余的token小于允许的每个batch允许的token数吗
             if remaining < num_tokens and scheduled_seqs:  # only allow chunked prefill for the first seq
                 break
+            # seq.table这个是在判断是否存在吗 但是本身seq不就是有table这个属性吗
             if not seq.block_table:
                 self.block_manager.allocate(seq, num_cached_blocks)
+            # 为什么这里要有这样的比较
             seq.num_scheduled_tokens = min(num_tokens, remaining)
+            # 增加每批处理的token吗
             num_batched_tokens += seq.num_scheduled_tokens
             if seq.num_cached_tokens + seq.num_scheduled_tokens == seq.num_tokens:
+                # 状态切换 针对枚举体
                 seq.status = SequenceStatus.RUNNING
                 self.waiting.popleft()
                 self.running.append(seq)
@@ -62,6 +71,7 @@ class Scheduler:
         # decode
         while self.running and len(scheduled_seqs) < self.max_num_seqs:
             seq = self.running.popleft()
+            # 显存冲突的时候的处理
             while not self.block_manager.can_append(seq):
                 if self.running:
                     self.preempt(self.running.pop())
@@ -77,12 +87,14 @@ class Scheduler:
         self.running.extendleft(reversed(scheduled_seqs))
         return scheduled_seqs, False
 
+    # 显存冲突的时候
     def preempt(self, seq: Sequence):
         seq.status = SequenceStatus.WAITING
         seq.is_prefill = True
         self.block_manager.deallocate(seq)
         self.waiting.appendleft(seq)
 
+    # 不懂这个模块
     def postprocess(self, seqs: list[Sequence], token_ids: list[int], is_prefill: bool):
         for seq, token_id in zip(seqs, token_ids):
             self.block_manager.hash_blocks(seq)
