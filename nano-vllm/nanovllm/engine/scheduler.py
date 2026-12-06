@@ -59,6 +59,12 @@ class Scheduler:
             # block_table是list index对应的是逻辑块号
             # 因为当对话多的时候 显存物理空间不够用 因此块会复用 逻辑块会对应到不连续/不同的物理块
             if not seq.block_table:
+                # 注意：此处检查的是“当前空闲的 KV 块” 针对C区
+                # 看够不够放下这条请求所需的全部 KV Cache
+                # 即使 KV 块够放整条 prompt，前向计算时还会产生临时激活显存（如 MLP中间张量）
+                # 受单步 token 预算（max_num_batched_tokens）限制
+                # 超长 prompt 才需要分多个 step 陆续 Prefill
+                # 主要处理的是B区不够的问题
                 num_cached_blocks = self.block_manager.can_allocate(seq)
                 # 显存不够分配了就退出了
                 if num_cached_blocks == -1:

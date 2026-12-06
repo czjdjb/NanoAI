@@ -1,3 +1,18 @@
+# infra的主要工作在于如何处理上下文边界以及超额输入的问题
+
+# 整个会话分成三个部分
+# A 区：模型权重 Qwen3 参数
+# B 区：临时激活区 单步算 QKV / MLP / Attention 时的临时中间张量
+# C 区：KV Cache 池	 切好的固定物理 KV 块
+
+# 当前nano-vllm的难点
+# 关于超长对话 Chunked Prefill的问题
+# 场景 1：C 区（KV Cache 池）不够用
+# 1.多条对话并发把 C 区占满 新对话放不下->等正某条对话生成完毕 释放它占用的KV块后 下一step立刻补位
+# 2.单条超长对话的 KV 总量 直接超过整张卡的 C 区总容量-> 单卡无解
+# 场景 2：C 区够用，但 B 区（单步临时激活区）装不下
+# 单条超长prompt的KV块C区完全放得下 但一次性送进GPU计算会让临时激活显存超出 B 区上限->chunk prefill
+
 import pickle
 import torch
 import torch.distributed as dist
