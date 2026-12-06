@@ -158,16 +158,24 @@ class Scheduler:
         self.block_manager.deallocate(seq)
         self.waiting.appendleft(seq)
 
+    # 结算段 step结束时对seq的初始化
     # 后处理 当前step结束后的操作 
     # 写完后立刻归还显存
     def postprocess(self, seqs: list[Sequence], token_ids: list[int], is_prefill: bool):
+        # zip同llm_engine
         for seq, token_id in zip(seqs, token_ids):
+            # hash_blocks为命中缓存的时候用的
             self.block_manager.hash_blocks(seq)
+            # 统计本seq这次step完成的token并计入总的cashe_token
             seq.num_cached_tokens += seq.num_scheduled_tokens
+            # 把本次的token初始化
             seq.num_scheduled_tokens = 0
+            # 针对chunk prefill
+            # 如果prefill的时候 就跳过后面对seq的初始化
             if is_prefill and seq.num_cached_tokens < seq.num_tokens:
                 continue
             seq.append_token(token_id)
+            # 如果达到eof或者max_token 设置为finish状态
             if (not seq.ignore_eos and token_id == self.eos) or seq.num_completion_tokens == seq.max_tokens:
                 seq.status = SequenceStatus.FINISHED
                 self.block_manager.deallocate(seq)
