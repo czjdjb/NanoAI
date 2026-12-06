@@ -89,6 +89,7 @@ class LLMEngine:
         # 用来统计本轮用了多少token
         num_tokens = sum(seq.num_scheduled_tokens for seq in seqs) if is_prefill else -len(seqs)
         # 把seq交给model计算一轮
+        # tokenids表示在词表生成的位置
         token_ids = self.model_runner.call("run", seqs, is_prefill)
         # 对seq状态进行更新
         self.scheduler.postprocess(seqs, token_ids, is_prefill)
@@ -102,6 +103,7 @@ class LLMEngine:
         return self.scheduler.is_finished()
     
     # 离线批处理推理
+    # 是将前面的所有功能打包成一个完整的对外接口
     def generate(
         self,
         # 写法 python的类型注解 说明prompts可以采用|两边的一种格式 分别是单独的一个请求 或者是多个请求
@@ -116,18 +118,25 @@ class LLMEngine:
         # isinstance是内置函数 用来判断返回值是否是bool （A，B）表示A是否是B类型
         # 判断是单批还是多批
         if not isinstance(sampling_params, list):
+            # []表示包进长度为1的列表里面
+            # 此处是列表拼接语法 语法糖 表示拼接成len(num) 条
             sampling_params = [sampling_params] * len(prompts)
+        # zip是内置函数 把多个列表按照相同下标位置配对 可以省掉[i] 比较方便
         for prompt, sp in zip(prompts, sampling_params):
             self.add_request(prompt, sp)
         outputs = {}
+        # throughput 吞吐量
         prefill_throughput = decode_throughput = 0.
         while not self.is_finished():
+            # 高精度单调时钟
             t = perf_counter()
             output, num_tokens = self.step()
+            # 大于0的时候说明是prefill 小于0的时候是decode
             if num_tokens > 0:
                 prefill_throughput = num_tokens / (perf_counter() - t)
             else:
                 decode_throughput = -num_tokens / (perf_counter() - t)
+            # 设置进度条
             pbar.set_postfix({
                 "Prefill": f"{int(prefill_throughput)}tok/s",
                 "Decode": f"{int(decode_throughput)}tok/s",
@@ -136,6 +145,9 @@ class LLMEngine:
                 outputs[seq_id] = token_ids
                 pbar.update(1)
         pbar.close()
+        # 返回对应回答对应的output
+        # 因为结果是并发产生的 所有需要sort让结果和prompts传入的时候一一对应
         outputs = [outputs[seq_id] for seq_id in sorted(outputs.keys())]
+        # 此处收集token_ids 方便根据这个区得到token数量
         outputs = [{"text": self.tokenizer.decode(token_ids), "token_ids": token_ids} for token_ids in outputs]
         return outputs
