@@ -24,7 +24,7 @@ class Scheduler:
         self.eos = config.eos
         self.block_size = config.kvcache_block_size
         self.block_manager = BlockManager(config.num_kvcache_blocks, config.kvcache_block_size)
-        # 状态队列
+        # 状态队列 一般情况是右进左出
         # waitting里面的都是等待prefill的
         self.waiting: deque[Sequence] = deque()
         # running 队列 全是已经完成 Prefill 正在等下一步 Decode 逐字生成的请求
@@ -106,11 +106,15 @@ class Scheduler:
             return scheduled_seqs, True
 
         # decode
+        # 限制条件 1 在running pool里面
+        # 2 并行条件小于设置的上限
         while self.running and len(scheduled_seqs) < self.max_num_seqs:
+            # deque是右进左出
             seq = self.running.popleft()
             # 显存冲突的时候的处理
             while not self.block_manager.can_append(seq):
                 if self.running:
+                    # deque的pop是右出
                     self.preempt(self.running.pop())
                 else:
                     self.preempt(seq)
@@ -120,6 +124,8 @@ class Scheduler:
                 seq.is_prefill = False
                 self.block_manager.may_append(seq)
                 scheduled_seqs.append(seq)
+        # 一般情况不会触发这个assert 只有C区爆了 
+        # scheduled_seqs不会随着step更新后再次写入时候触发
         assert scheduled_seqs
         self.running.extendleft(reversed(scheduled_seqs))
         return scheduled_seqs, False
