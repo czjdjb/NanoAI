@@ -53,12 +53,12 @@ class Sequence:
         # 单独记一下当前最后一个 toke
         # 原因是 Decode 阶段每步只需要把“最新那1个token喂给模型 来计算新的Q
         self.last_token = token_ids[-1]
-        # 当前的总token数量
+        # 当前的总token数量 prompt+completion所有的token
         # 对maxtoken以及多卡反序列化的时候有用
         self.num_tokens = len(self.token_ids)
         # 原始prompt输入
         self.num_prompt_tokens = len(token_ids)
-        # 已经有 KV Cache 算好并存在显存里的 token 数
+        # 已经有 KV Cache 计算好并存在显存里的 token 数
         # 因为本身模型是前向的 所以只要知道当前的位置
         # 模型会直接跳到 num_cached_tokens 这个下标开始继续 Prefill
         # 用于前缀缓存 以及命中
@@ -68,7 +68,7 @@ class Sequence:
         # 对于大厂来说此处复用主要场景
         # 公共 System Prompt + 固定 Skill/工具定义 + 多轮对话历史
         self.num_cached_tokens = 0
-        # 调度器安排本步要计算多少token
+        # 调度器安排本步要计算多少token 当前这一步计划计算的token数量
         # prefill是变化的 decode是固定1
         self.num_scheduled_tokens = 0
         self.is_prefill = True
