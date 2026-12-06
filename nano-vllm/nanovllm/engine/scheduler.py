@@ -4,6 +4,7 @@
 # 决定“本轮算哪些请求、每条算几个 token、属于 Prefill 还是 Decode
 # 因为整体工作就是记录几个计算池在不同阶段下的变化 所以计算量不大 用串行足够
 # deque是双端队列
+# 调度的时候以seq调度 分配的时候以block分配
 from collections import deque
 
 from nanovllm.config import Config
@@ -25,6 +26,11 @@ class Scheduler:
         self.block_size = config.kvcache_block_size
         self.block_manager = BlockManager(config.num_kvcache_blocks, config.kvcache_block_size)
         # 状态队列 一般情况是右进左出
+        # 常规情况的状态池是不会冲突的 池中的每个block分配给一个seq之后
+        # 就不会分配给别的seq了 所以只需要查阅每个seq的block_table就可以知道自己的KV
+        # 唯一特例就是缓存命中（Prefix Cache完全相同）才会共用
+        
+        # 缓存中的资源是以seq作为一个资源单元的
         # waitting里面的都是等待prefill的
         self.waiting: deque[Sequence] = deque()
         # running 队列 全是已经完成 Prefill 正在等下一步 Decode 逐字生成的请求
@@ -114,19 +120,34 @@ class Scheduler:
             # 显存冲突的时候的处理
             while not self.block_manager.can_append(seq):
                 if self.running:
-                    # deque的pop是右出
+                    # deque的所有操作不带left都是当右处理
+                    # 因为nano-vllm设置的是右进左出
+                    # 所以此处是把后进入running的踢出deque
                     self.preempt(self.running.pop())
+                # 此处是因为C区爆了 单独一条都不够了 无解
                 else:
                     self.preempt(seq)
                     break
+            # python语法 while else语法 就是说while运行完之后
+            # 如果没有被break打断就直接运行else
+            # 意思就是踢出所有的不合规 直到scheduler数据符合要求
+            # 可以返回到step进行runner的部分
             else:
+                # 因为decode只对1token处理
                 seq.num_scheduled_tokens = 1
                 seq.is_prefill = False
+                # 因为decode每次step实际只占用一个KV位置
+                # 一个KVBlock可以有很多位置 所以只需要针对最后一个超出的
+                # 重新分配即可
                 self.block_manager.may_append(seq)
                 scheduled_seqs.append(seq)
         # 一般情况不会触发这个assert 只有C区爆了 
         # scheduled_seqs不会随着step更新后再次写入时候触发
         assert scheduled_seqs
+        # 此处弹出了 还需要返回
+        # 因为计算的是token 而seq的finish状态是针对好几个block 
+        # 而decode每个只有一个kv位置 无法确定是否结束
+        # 只有确定eof或者maxtoken了才会finish
         self.running.extendleft(reversed(scheduled_seqs))
         return scheduled_seqs, False
 

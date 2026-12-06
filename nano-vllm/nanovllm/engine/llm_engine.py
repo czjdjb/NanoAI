@@ -1,4 +1,5 @@
 # 推理引擎的主循环
+# 三层资源 1 KV位置 2 KVBlock 3 Sequence
 import atexit
 from dataclasses import fields
 from time import perf_counter
