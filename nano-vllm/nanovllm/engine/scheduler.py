@@ -2,6 +2,7 @@
 # 具体职责： 
 # 在每个 step() 开始前，在显存块上限、序列数上限和 token 预算三重约束下，
 # 决定“本轮算哪些请求、每条算几个 token、属于 Prefill 还是 Decode
+# 因为整体工作就是记录几个计算池在不同阶段下的变化 所以计算量不大 用串行足够
 # deque是双端队列
 from collections import deque
 
@@ -63,21 +64,26 @@ class Scheduler:
                 if num_cached_blocks == -1:
                     # 让还没有prefill的对话继续waitting
                     # 此次step只运行这些已经prefill的部分
+                    # 利用waitting记录剩余的请求池
                     break
+                # num_token是当前seq在当前step还需要多少额度
+                # remaining是当前step总共还剩多少额度
                 num_tokens = seq.num_tokens - num_cached_blocks * self.block_size
             else:
                 num_tokens = seq.num_tokens - seq.num_cached_tokens
             # 此处是在判断当前剩余的允许prefill的空间是否允许一个对话的所有prompt
+            # 并且不是当前step的首次回答（因为首次回答的时候 每次step的scheduled_seqs是空的）
             # 是否可以完全输入 如果不行的话 那么就不继续填充了 直接break
-            # 当只有单次回答就直接超出了maxtoken的话 就拆成两个step进行计算
-            if remaining < num_tokens and scheduled_seqs:  # only allow chunked prefill for the first seq
+            if remaining < num_tokens and scheduled_seqs: 
                 break
-            # seq.table这个是在判断是否存在吗 但是本身seq不就是有table这个属性吗
+            # 前面只是检查看能否分配 此时才开始真正的开始分配
             if not seq.block_table:
                 self.block_manager.allocate(seq, num_cached_blocks)
-            # 为什么这里要有这样的比较
+            # 当只有首次回答就直接超出了maxtoken的话 就拆成两个step进行计算
+            # 只针对首次回答的Chunked Prefill
+            # 因为过大的话会直接前面所有检查都不通过 所以不用担心会重复运行下面的分配
             seq.num_scheduled_tokens = min(num_tokens, remaining)
-            # 增加每批处理的token吗
+            # 收集单回答实际被prefill了多少token
             num_batched_tokens += seq.num_scheduled_tokens
             if seq.num_cached_tokens + seq.num_scheduled_tokens == seq.num_tokens:
                 # 状态切换 针对枚举体
@@ -115,7 +121,8 @@ class Scheduler:
         self.block_manager.deallocate(seq)
         self.waiting.appendleft(seq)
 
-    # 不懂这个模块
+    # 后处理 当前step结束后的操作 
+    # 写完后立刻归还显存
     def postprocess(self, seqs: list[Sequence], token_ids: list[int], is_prefill: bool):
         for seq, token_id in zip(seqs, token_ids):
             self.block_manager.hash_blocks(seq)

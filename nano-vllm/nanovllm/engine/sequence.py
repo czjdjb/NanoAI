@@ -68,7 +68,8 @@ class Sequence:
         # 对于大厂来说此处复用主要场景
         # 公共 System Prompt + 固定 Skill/工具定义 + 多轮对话历史
         self.num_cached_tokens = 0
-        # 调度器安排本步要计算多少token 当前这一步计划计算的token数量
+        # 调度器实际安排本步要计算多少token  针对chunked prefill的情况
+        # 当前这一步计划计算的token数量
         # prefill是变化的 decode是固定1
         self.num_scheduled_tokens = 0
         self.is_prefill = True
