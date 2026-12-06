@@ -2,6 +2,7 @@
 import atexit
 from dataclasses import fields
 from time import perf_counter
+# 第三方库 一半是用来显示进度条的
 from tqdm.auto import tqdm
 from transformers import AutoTokenizer
 import torch.multiprocessing as mp
@@ -80,7 +81,7 @@ class LLMEngine:
             prompt = self.tokenizer.encode(prompt)
         seq = Sequence(prompt, sampling_params)
         self.scheduler.add(seq)
-    # 单步推理循环
+    # 单步推理循环 decode阶段所有请求都前向走一个token
     # 先进行调度
     def step(self):
         # 选择这一轮要进行计算的名单
@@ -100,14 +101,20 @@ class LLMEngine:
     def is_finished(self):
         return self.scheduler.is_finished()
     
-    # 产生token
+    # 离线批处理推理
     def generate(
         self,
+        # 写法 python的类型注解 说明prompts可以采用|两边的一种格式 分别是单独的一个请求 或者是多个请求
         prompts: list[str] | list[list[int]],
+        # 采样控制参数
         sampling_params: SamplingParams | list[SamplingParams],
+        # 是否开启进度条显示
         use_tqdm: bool = True,
+        # 返回值注解 只是进行提示 不是强制返回
     ) -> list[str]:
         pbar = tqdm(total=len(prompts), desc="Generating", dynamic_ncols=True, disable=not use_tqdm)
+        # isinstance是内置函数 用来判断返回值是否是bool （A，B）表示A是否是B类型
+        # 判断是单批还是多批
         if not isinstance(sampling_params, list):
             sampling_params = [sampling_params] * len(prompts)
         for prompt, sp in zip(prompts, sampling_params):
