@@ -280,8 +280,9 @@ class ModelRunner:
             # 假如CPU需要一个值在GPU上面 那么CPU需要等待GPU的所有任务结束才能去获得这个值
             # 此时CPU被强锁
             # cuq的末尾拼接当前seq的start
+            # 记录每条对话本次新算的 Q 在拼成一维后的起止边界
             cu_seqlens_q.append(cu_seqlens_q[-1] + seqlen_q)
-            # cukcuq的末尾拼接当前seq的end
+            # cuk的末尾拼接当前seq的end
             cu_seqlens_k.append(cu_seqlens_k[-1] + seqlen_k)
             # 此处求max是为了给FlashAttention确定启动的CUDA Grid维度 Grid 必须规整 不允许锯齿形
             # 获得q的最大维度 另外一个维度是len(seqs)
@@ -292,18 +293,29 @@ class ModelRunner:
             # 包含在run函数 run函数包含在warmup_model wamup_model包含在init 所以这个是可以走的
             if not seq.block_table:    
                 continue
-            # 
+            # 判断当前的起始token是从在哪个逻辑块
             start_block = start // self.block_size
+            # 判断结束的token在哪个逻辑块
             end_block = (end + self.block_size - 1) // self.block_size
             for i in range(start_block, end_block):
+                # slot 中文 槽位
+                # 当前物理块的起始槽位
+                # 和cuq和cuk的作用的区别是 此处是管理具体的存储位置
+                # cuq和cuk是针对input_ids
                 slot_start = seq.block_table[i] * self.block_size
+                # 首个逻辑块
                 if i == start_block:
                     slot_start += start % self.block_size
+                # 非尾部逻辑块
                 if i != end_block - 1:
                     slot_end = seq.block_table[i] * self.block_size + self.block_size
+                # 尾部逻辑块
                 else:
                     slot_end = seq.block_table[i] * self.block_size + end - i * self.block_size
+                # 把当前块里本次要写入的所有slot绝对编号依次追加进去
                 slot_mapping.extend(range(slot_start, slot_end))
+        # 判断是否缓存命中 prefill阶段的
+        # 一般情况cuk都大于cuq 只有没有prefill的时候cuk=cuq 因此不会缓存命中
         if cu_seqlens_k[-1] > cu_seqlens_q[-1]:    # prefix cache
             block_tables = self.prepare_block_tables(seqs)
         input_ids = torch.tensor(input_ids, dtype=torch.int64, pin_memory=True).cuda(non_blocking=True)
