@@ -33,6 +33,7 @@ class Config:
     # 张量并行规模
     tensor_parallel_size: int = 1
     # 引擎使用 CUDA Graph 与否
+    # false的时候是打开cuda graph
     enforce_eager: bool = False
     # 习惯性的对模型的路径进行初始化 后面也加载了 所以不重要
     hf_config: AutoConfig | None = None

@@ -57,7 +57,9 @@ class ModelRunner:
         torch.cuda.set_device(rank)
         # 设置默认精度
         default_dtype = torch.get_default_dtype()
+        # 计算时用bf16
         torch.set_default_dtype(hf_config.dtype)
+        # 初始化阶段先把模型权重等东西 先放到gpu里面
         torch.set_default_device("cuda")
         # 只能用qwen3
         self.model = Qwen3ForCausalLM(hf_config)
@@ -66,11 +68,16 @@ class ModelRunner:
         # 负责采样
         self.sampler = Sampler()
         # 测算B区 即统计模型前向计算时临时占用的“激活显存峰值区”
+        # 每次进程启动都要warmup
         self.warmup_model()
+        # 剩余内存全部分配给C区
         self.allocate_kv_cache()
+        # enforce_eager关闭的时候打开cuda graph
         if not self.enforce_eager:
             self.capture_cudagraph()
         torch.set_default_device("cpu")
+        # 此时是fp32 回调是避免引擎切换到导致外面数据的问题
+        # 回复到全局默认原样
         torch.set_default_dtype(default_dtype)
 
         if self.world_size > 1:
@@ -168,6 +175,9 @@ class ModelRunner:
     def prepare_block_tables(self, seqs: list[Sequence]):
         max_len = max(len(seq.block_table) for seq in seqs)
         block_tables = [seq.block_table + [-1] * (max_len - len(seq.block_table)) for seq in seqs]
+        # pin_memory是锁页内存 只有锁页内存才能走高速异步拷贝 速度更快
+        # 普通的cpu内存的位置可能会被操作系统到处移到其他的物理位置 甚至有可能出现在硬盘上面 只能进行同步拷贝
+        # 同步和异步的区别在于 异步的时候CPU不用等待GPU发回已接收的信号 再开始下一把传送
         block_tables = torch.tensor(block_tables, dtype=torch.int32, pin_memory=True).cuda(non_blocking=True)
         return block_tables
 
