@@ -240,6 +240,8 @@ class ModelRunner:
     # PyTorch 才能建出张量，GPU 线程也才能用 起点 + 行号 × 固定行长 + 列号 一步直接算出地址。O(1)
     def prepare_block_tables(self, seqs: list[Sequence]):
         max_len = max(len(seq.block_table) for seq in seqs)
+        # 识别到缓存命中之后
+        # 把这一批里每条 seq 已分配的所有物理块号（按逻辑块 0, 1, 2... 排好序）全都放进去 不到最长的用-1补齐
         block_tables = [seq.block_table + [-1] * (max_len - len(seq.block_table)) for seq in seqs]
         # pin_memory是锁页内存 只有锁页内存才能走高速异步拷贝 速度更快
         # 普通的cpu内存的位置可能会被操作系统到处移到其他的物理位置 甚至有可能出现在硬盘上面 只能进行同步拷贝
@@ -316,16 +318,27 @@ class ModelRunner:
                 slot_mapping.extend(range(slot_start, slot_end))
         # 判断是否缓存命中 prefill阶段的
         # 一般情况cuk都大于cuq 只有没有prefill的时候cuk=cuq 因此不会缓存命中
+        # 同时cuq是seqq累加来的 cuk是seqk累加来的 所以此处实际检测的是整个seqs
+        # 只要有seq是缓存命中的情况 哪怕整个seqs只有一个 也要让flashattention调用不同的算子
+        # 也可以判断是否是当前seq的第一个token来判断 反正有很多方法
+        # 具体处理缓存命中是在block_manager中
         if cu_seqlens_k[-1] > cu_seqlens_q[-1]:    # prefix cache
+            # block_tables是整合后的二位张量
             block_tables = self.prepare_block_tables(seqs)
+        # 对张量进行打包转格式 + 异步搬上 GPU
         input_ids = torch.tensor(input_ids, dtype=torch.int64, pin_memory=True).cuda(non_blocking=True)
         positions = torch.tensor(positions, dtype=torch.int64, pin_memory=True).cuda(non_blocking=True)
         cu_seqlens_q = torch.tensor(cu_seqlens_q, dtype=torch.int32, pin_memory=True).cuda(non_blocking=True)
         cu_seqlens_k = torch.tensor(cu_seqlens_k, dtype=torch.int32, pin_memory=True).cuda(non_blocking=True)
         slot_mapping = torch.tensor(slot_mapping, dtype=torch.int32, pin_memory=True).cuda(non_blocking=True)
+        # 打包上下文
+        # 此处是执行上下文 平时的上下文是对话上下文
+        # 执行上下文 Prefill 还是 Decode、每条对话的边界在哪、KV 写进哪个 slot 临时信息
+        # 对话上下文 Prompt、历史消息 token，以及存下来的 KV Cache 长期留存
         set_context(True, cu_seqlens_q, cu_seqlens_k, max_seqlen_q, max_seqlen_k, slot_mapping, None, block_tables)
         return input_ids, positions
 
+    # decode的准备
     def prepare_decode(self, seqs: list[Sequence]):
         input_ids = []
         positions = []
