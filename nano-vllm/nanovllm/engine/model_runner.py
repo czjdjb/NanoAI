@@ -173,13 +173,24 @@ class ModelRunner:
     def allocate_kv_cache(self):
         config = self.config
         hf_config = config.hf_config
-        # 
+        # free：当前显卡还剩多少空闲显存
+        # total：当前显卡总共有多少物理显存
         free, total = torch.cuda.mem_get_info()
         used = total - free
+        # MHA是将多个注意力头合成一个大的矩阵 然后cpu进行kernel_launch然后发送给GPU 再进行计算
+        # 
         peak = torch.cuda.memory_stats()["allocated_bytes.all.peak"]
         current = torch.cuda.memory_stats()["allocated_bytes.all.current"]
         num_kv_heads = hf_config.num_key_value_heads // self.world_size
         head_dim = getattr(hf_config, "head_dim", hf_config.hidden_size // hf_config.num_attention_heads)
+        # block_bytes=2×L×B×(H_kv/TP)​​×D_head​×s
+        # 2 表示KV两份缓存
+        # L 表示transformer的层数 num_hidden_layers
+        # B 表示block_size block是KVblock的size大小
+        # H_kv 
+        # TP
+        # D_head
+        # s 表示type-size 
         block_bytes = 2 * hf_config.num_hidden_layers * self.block_size * num_kv_heads * head_dim * hf_config.dtype.itemsize
         config.num_kvcache_blocks = int(total * config.gpu_memory_utilization - used - peak + current) // block_bytes
         assert config.num_kvcache_blocks > 0
