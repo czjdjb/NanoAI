@@ -178,20 +178,32 @@ class ModelRunner:
         free, total = torch.cuda.mem_get_info()
         used = total - free
         # MHA是将多个注意力头合成一个大的矩阵 然后cpu进行kernel_launch然后发送给GPU 再进行计算
-        # 
+        # GQA是Q的多头不变 但是把Q分组 每k个Q分为一组 对应一个KV 这样KV规模变为原来的1/k
         peak = torch.cuda.memory_stats()["allocated_bytes.all.peak"]
         current = torch.cuda.memory_stats()["allocated_bytes.all.current"]
+        # 此处计算H_kv/TP
         num_kv_heads = hf_config.num_key_value_heads // self.world_size
+        # 安全取属性函数
         head_dim = getattr(hf_config, "head_dim", hf_config.hidden_size // hf_config.num_attention_heads)
+        # 此处是在计算每个KVBlock需要多大的内存
+        # 单token位置的计算公式
         # block_bytes=2×L×B×(H_kv/TP)​​×D_head​×s
         # 2 表示KV两份缓存
         # L 表示transformer的层数 num_hidden_layers
         # B 表示block_size block是KVblock的size大小
-        # H_kv 
-        # TP
-        # D_head
+        # H_kv 每一层原本总共有多少个 KV 头
+        # TP 张量并行的显卡数量 而是把“全部多个头”按整头均匀分给多张卡
+        # 工业上会尽量让一个卡跑一个完整的头 这样方便计算和通信 比如
+        # 卡 0 完整负责 0、1 号头 
+        # 卡 1 完整负责 2、3 号头
+        # D_head 每个头的向量维度
         # s 表示type-size 
-        block_bytes = 2 * hf_config.num_hidden_layers * self.block_size * num_kv_heads * head_dim * hf_config.dtype.itemsize
+        # 像qwen3模型的架构有28层transformer块 那么需要存储28个块的4个KV头的所有的KVcache
+        block_bytes = 2 * self.block_size * hf_config.num_hidden_layers  * num_kv_heads * head_dim * hf_config.dtype.itemsize
+        # C区大小配置
+        # C区预算==total×u−used−(peak−current)
+        # total * u：允许本引擎使用的总显存天花板 u是config里面的选择的允许使用的显存的大小
+        # 
         config.num_kvcache_blocks = int(total * config.gpu_memory_utilization - used - peak + current) // block_bytes
         assert config.num_kvcache_blocks > 0
         self.kv_cache = torch.empty(2, hf_config.num_hidden_layers, config.num_kvcache_blocks, self.block_size, num_kv_heads, head_dim)
