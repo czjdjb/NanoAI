@@ -74,6 +74,7 @@ class LLMEngine:
         atexit.register(self.exit)
     # 退出时候的处理
     def exit(self):
+        # 发布命令
         self.model_runner.call("exit")
         del self.model_runner
         for p in self.ps:
@@ -94,6 +95,8 @@ class LLMEngine:
         num_tokens = sum(seq.num_scheduled_tokens for seq in seqs) if is_prefill else -len(seqs)
         # 把seq交给model计算一轮
         # tokenids表示在词表生成的位置
+        # 此处call用于多卡的时候子进程执行step
+        # 单卡的时候自己给自己布置任务
         token_ids = self.model_runner.call("run", seqs, is_prefill)
         # 对seq状态进行更新
         self.scheduler.postprocess(seqs, token_ids, is_prefill)

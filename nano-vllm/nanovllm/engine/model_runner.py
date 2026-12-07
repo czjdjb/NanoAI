@@ -113,8 +113,9 @@ class ModelRunner:
         dist.destroy_process_group()
 
     # 多卡张量并行通信大模块
+    # IPC 进程间通信 多卡IPC 张量并行
     
-    # 
+    # 副进程干活的loop
     def loop(self):
         while True:
             method_name, args = self.read_shm()
@@ -122,23 +123,45 @@ class ModelRunner:
             if method_name == "exit":
                 break
 
+    # 进程状态
+    # False：红灯，无新任务
+    # True：绿灯，主进程已写入新任务
+    # 进程操作
+    # set()：主进程用，红灯 → 绿灯（“写好了，快醒来读”）
+    # wait()：副进程用，红灯就睡，绿灯就过
+    # clear()：副进程用，绿灯 → 红灯（“读完了，准备等下一轮”）
+
+    # 副进程read shareMemory
+    # 看rank0分配的任务
     def read_shm(self):
+        # 只有多卡的时候才进行该工作
         assert self.world_size > 1 and self.rank > 0
         self.event.wait()
+        # 读取前4字节 了解数据长度
         n = int.from_bytes(self.shm.buf[0:4], "little")
+        # 反序列还原出内容
         method_name, *args = pickle.loads(self.shm.buf[4:n+4])
+        # 清除状态
         self.event.clear()
         return method_name, args
 
+    # 主进程rank0 布置任务
     def write_shm(self, method_name, *args):
+        # 只有多卡的时候才进行该工作
         assert self.world_size > 1 and self.rank == 0
+        # 打包任务
         data = pickle.dumps([method_name, *args])
+        # 记录长度
         n = len(data)
+        # 发送数据流
         self.shm.buf[0:4] = n.to_bytes(4, "little")
         self.shm.buf[4:n+4] = data
+        # self.event存储的是所有副进程的状态
+        # 唤醒所有副进程（红灯 -> 绿灯）
         for event in self.event:
             event.set()
 
+    # 多卡统一调度入口
     def call(self, method_name, *args):
         if self.world_size > 1 and self.rank == 0:
             self.write_shm(method_name, *args)
@@ -383,7 +406,11 @@ class ModelRunner:
             graph = self.graphs[next(x for x in self.graph_bs if x >= bs)]
             # 填充数据
             graph_vars = self.graph_vars
-            
+            # Decode 阶段每条对话固定输入 1 个 token，每步只需将前 bs 个位置原地覆盖为新一轮数据；
+            # 超出 bs 的凑档位空位由于 slot_mapping 已填 -1（禁止写 KV）、
+            # context_lens 已清 0（跳过注意力读取），
+            # 且最终输出只切片取 outputs[:bs]，
+            # 因此空位上 input_ids / positions 等残留值不影响计算，无需额外清零或重新初始化。
             
             # 原地写入 因为cuda graph只支持这种
             # [:bs]表示前 bs 个位置
@@ -401,6 +428,7 @@ class ModelRunner:
             graph.replay()
             return self.model.compute_logits(graph_vars["outputs"][:bs])
 
+    # ModelRunner 单步推理的总入口
     def run(self, seqs: list[Sequence], is_prefill: bool) -> list[int]:
         input_ids, positions = self.prepare_prefill(seqs) if is_prefill else self.prepare_decode(seqs)
         temperatures = self.prepare_sample(seqs) if self.rank == 0 else None
