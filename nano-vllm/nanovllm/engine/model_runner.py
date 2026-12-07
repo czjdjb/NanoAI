@@ -52,6 +52,7 @@ class ModelRunner:
         self.event = event
 
         # NCCl语法
+        # 此处是汇总数据用的地址
         dist.init_process_group("nccl", "tcp://localhost:2333", 
                                 world_size=self.world_size, rank=rank)
         # 一个进程用一个卡
@@ -162,6 +163,7 @@ class ModelRunner:
             event.set()
 
     # 多卡统一调度入口
+    # 此处rank0也会执行 getattr获得函数名 method(*args)执行
     def call(self, method_name, *args):
         if self.world_size > 1 and self.rank == 0:
             self.write_shm(method_name, *args)
@@ -426,9 +428,12 @@ class ModelRunner:
             graph_vars["block_tables"][:bs, :context.block_tables.size(1)] = context.block_tables
             # 将数据塞入计算图进行计算
             graph.replay()
+            # 此处logits有汇总数据的功能
             return self.model.compute_logits(graph_vars["outputs"][:bs])
 
     # ModelRunner 单步推理的总入口
+    # 可以看到采样都是rank0的时候采样 
+    # 所有数据都最后汇总到rank0
     def run(self, seqs: list[Sequence], is_prefill: bool) -> list[int]:
         input_ids, positions = self.prepare_prefill(seqs) if is_prefill else self.prepare_decode(seqs)
         temperatures = self.prepare_sample(seqs) if self.rank == 0 else None
