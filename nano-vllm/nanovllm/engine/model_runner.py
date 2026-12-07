@@ -31,7 +31,7 @@ from nanovllm.utils.loader import load_model
 
 
 class ModelRunner:
-
+    # 启动ABC三区 为显存划界
     def __init__(self, config: Config, rank: int, event: Event | list[Event]):
         self.config = config
         hf_config = config.hf_config
@@ -65,6 +65,7 @@ class ModelRunner:
                 self.shm = SharedMemory(name="nanovllm")
                 self.loop()
 
+    # exit
     def exit(self):
         if self.world_size > 1:
             self.shm.close()
@@ -76,6 +77,9 @@ class ModelRunner:
         torch.cuda.synchronize()
         dist.destroy_process_group()
 
+    # 多卡张量并行通信大模块
+    
+    #
     def loop(self):
         while True:
             method_name, args = self.read_shm()
@@ -106,6 +110,8 @@ class ModelRunner:
         method = getattr(self, method_name, None)
         return method(*args)
 
+    # 为显存划界出ABC三区大模块
+    
     def warmup_model(self):
         torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats()
@@ -138,6 +144,8 @@ class ModelRunner:
                 module.v_cache = self.kv_cache[1, layer_id]
                 layer_id += 1
 
+    # GPU张量翻译模块
+    
     def prepare_block_tables(self, seqs: list[Sequence]):
         max_len = max(len(seq.block_table) for seq in seqs)
         block_tables = [seq.block_table + [-1] * (max_len - len(seq.block_table)) for seq in seqs]
@@ -210,6 +218,7 @@ class ModelRunner:
         temperatures = torch.tensor(temperatures, dtype=torch.float32, pin_memory=True).cuda(non_blocking=True)
         return temperatures
 
+    # 单步模型执行 大模块
     @torch.inference_mode()
     def run_model(self, input_ids: torch.Tensor, positions: torch.Tensor, is_prefill: bool):
         if is_prefill or self.enforce_eager or input_ids.size(0) > 512:
@@ -237,6 +246,7 @@ class ModelRunner:
         reset_context()
         return token_ids
 
+    # CUDA Graph加速
     @torch.inference_mode()
     def capture_cudagraph(self):
         config = self.config
