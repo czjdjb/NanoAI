@@ -203,13 +203,25 @@ class ModelRunner:
         # C区大小配置
         # C区预算==total×u−used−(peak−current)
         # total * u：允许本引擎使用的总显存天花板 u是config里面的选择的允许使用的显存的大小
-        # 
+        # used = total - free： 此时此刻显卡上已经占掉的物理总显存 A区占用部分
+        # peak−current：因为peak是A+B的占用 减掉current之后剩余的就是B了
         config.num_kvcache_blocks = int(total * config.gpu_memory_utilization - used - peak + current) // block_bytes
+        # assert必须是条件成立才行 不成立才会中断
+        # 所以此处要求计算出来的必须是大于0的
         assert config.num_kvcache_blocks > 0
-        self.kv_cache = torch.empty(2, hf_config.num_hidden_layers, config.num_kvcache_blocks, self.block_size, num_kv_heads, head_dim)
+        # 申请一块6D大小的张量
+        self.kv_cache = torch.empty(2, 
+                                    hf_config.num_hidden_layers, 
+                                    config.num_kvcache_blocks, 
+                                    self.block_size, 
+                                    num_kv_heads, head_dim)
+        # 层号计数器
         layer_id = 0
+        # module是pytorch的组件对象
         for module in self.model.modules():
+            # hasattr 用来判断对象是否有这个属性
             if hasattr(module, "k_cache") and hasattr(module, "v_cache"):
+                # 对应位置计算的时候 直接写进对应的空间 此处相当于直接给分配位置了
                 module.k_cache = self.kv_cache[0, layer_id]
                 module.v_cache = self.kv_cache[1, layer_id]
                 layer_id += 1

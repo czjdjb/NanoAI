@@ -43,6 +43,8 @@ class Config:
     # KV块是存储单位 其中的元素是token位置
     # 此处表示一个KVBlock有256个token位置 每个位置保存对应的KV数据
     kvcache_block_size: int = 256
+    # model_runner里面会配置
+    # KVBlock的数量
     num_kvcache_blocks: int = -1
     # 此处类的__init__ 由dataclass生成完了
     # 此处是dataclass手动init的部分 
