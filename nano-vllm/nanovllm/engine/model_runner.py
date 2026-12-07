@@ -220,6 +220,7 @@ class ModelRunner:
         # module是pytorch的组件对象
         for module in self.model.modules():
             # hasattr 用来判断对象是否有这个属性
+            # OOM的意思是内存溢出
             if hasattr(module, "k_cache") and hasattr(module, "v_cache"):
                 # 对应位置计算的时候 直接写进对应的空间 此处相当于直接给分配位置了
                 module.k_cache = self.kv_cache[0, layer_id]
@@ -230,12 +231,16 @@ class ModelRunner:
     # 将分散的多个seq的请求 合并成一个大的请求
     # 将seq内部的各种逻辑块等翻译为GPU的cuda使用的地址
     # 将数据从CPU搬运到GPU
+    
+    # 
     def prepare_block_tables(self, seqs: list[Sequence]):
         max_len = max(len(seq.block_table) for seq in seqs)
         block_tables = [seq.block_table + [-1] * (max_len - len(seq.block_table)) for seq in seqs]
         # pin_memory是锁页内存 只有锁页内存才能走高速异步拷贝 速度更快
         # 普通的cpu内存的位置可能会被操作系统到处移到其他的物理位置 甚至有可能出现在硬盘上面 只能进行同步拷贝
         # 同步和异步的区别在于 异步的时候CPU不用等待GPU发回已接收的信号 再开始下一把传送
+        # .cuda(non_blocking=True)
+        # True的时候是异步拷贝 False的时候是同步拷贝
         block_tables = torch.tensor(block_tables, dtype=torch.int32, pin_memory=True).cuda(non_blocking=True)
         return block_tables
 
