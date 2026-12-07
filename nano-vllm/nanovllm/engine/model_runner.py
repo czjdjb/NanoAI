@@ -369,21 +369,35 @@ class ModelRunner:
 
     # 单步模型执行 大模块
     @torch.inference_mode()
+    # 复放时原地拷贝 + 安全清空
     def run_model(self, input_ids: torch.Tensor, positions: torch.Tensor, is_prefill: bool):
+        # 如果是prefill或则大于512或者禁用了cuda graph 就不进行cuda graph
         if is_prefill or self.enforce_eager or input_ids.size(0) > 512:
+            # model负责前28层transformer块
+            # compute_logits对应最后一个线性投射层
             return self.model.compute_logits(self.model(input_ids, positions))
         else:
+            # batch_size
             bs = input_ids.size(0)
             context = get_context()
             graph = self.graphs[next(x for x in self.graph_bs if x >= bs)]
+            # 填充数据
             graph_vars = self.graph_vars
+            
+            
+            # 原地写入 因为cuda graph只支持这种
+            # [:bs]表示前 bs 个位置
             graph_vars["input_ids"][:bs] = input_ids
             graph_vars["positions"][:bs] = positions
+            # 防止多出来的“凑档位空位”把别人的 KV Cache写坏
+            # 因为对于slot 0是合法位置
             graph_vars["slot_mapping"].fill_(-1)
             graph_vars["slot_mapping"][:bs] = context.slot_mapping
+            # 补齐行清零 看到上下文长度为 0 就会跳过无效行的注意力计算。
             graph_vars["context_lens"].zero_()
             graph_vars["context_lens"][:bs] = context.context_lens
             graph_vars["block_tables"][:bs, :context.block_tables.size(1)] = context.block_tables
+            # 将数据塞入计算图进行计算
             graph.replay()
             return self.model.compute_logits(graph_vars["outputs"][:bs])
 
@@ -395,27 +409,38 @@ class ModelRunner:
         reset_context()
         return token_ids
 
-    # CUDA Graph加速模块
-    # decode阶段使用 因为decode变化少
+    # CUDA Graph 加速模块（仅 Decode 阶段使用）
+    # 1. Decode 阶段每条对话固定输入 1 个 token，总规模只取决于 batch_size，档位少、易覆盖，且能省掉大头 CPU 发射开销
+    # 2. Prefill 阶段总长度（各条 prompt_len 之和）跨度极大，档位难以全覆盖；
+    #    且若强行补零凑档位（如 513 凑 1024），浪费的 GPU 算力远大于省下的 CPU 发射开销，不如直接用 eager 模式
+    # 不是技术不行
+    
+    # 这个函数里只做纯推理，彻底关闭 PyTorch 的自动求导（Autograd）
     @torch.inference_mode()
     def capture_cudagraph(self):
         config = self.config
         hf_config = config.hf_config
+        # 最大batch_size
         max_bs = min(self.config.max_num_seqs, 512)
         max_num_blocks = (config.max_model_len + self.block_size - 1) // self.block_size
+        # 用全 0 张量开辟固定显存缓冲区 录图时用来占位录制CUDA算子launch 回放时往这里原地覆盖真实数据
         input_ids = torch.zeros(max_bs, dtype=torch.int64)
         positions = torch.zeros(max_bs, dtype=torch.int64)
         slot_mapping = torch.zeros(max_bs, dtype=torch.int32)
         context_lens = torch.zeros(max_bs, dtype=torch.int32)
         block_tables = torch.zeros(max_bs, max_num_blocks, dtype=torch.int32)
         outputs = torch.zeros(max_bs, hf_config.hidden_size)
+        # 采取1 2 4 8 16 ... 512这些裆位录制
         self.graph_bs = [1, 2, 4, 8] + list(range(16, max_bs + 1, 16))
         self.graphs = {}
+        # 共享显存池类似 临时草稿纸
         self.graph_pool = None
-
+        # 倒序录图（先大后小），让后面的小图直接复用大图开辟好的显存池（graph_pool）
+        # 也可以先一次开辟好内存池 然后正向生成图 但是就是比较麻烦
         for bs in reversed(self.graph_bs):
             graph = torch.cuda.CUDAGraph()
             set_context(False, slot_mapping=slot_mapping[:bs], context_lens=context_lens[:bs], block_tables=block_tables[:bs])
+            # 对算子进行预热 先初始化 然后再录制算子传播 减少初始化杂音
             outputs[:bs] = self.model(input_ids[:bs], positions[:bs])    # warmup
             with torch.cuda.graph(graph, self.graph_pool):
                 outputs[:bs] = self.model(input_ids[:bs], positions[:bs])    # capture
