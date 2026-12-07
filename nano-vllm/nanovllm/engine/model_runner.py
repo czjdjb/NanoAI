@@ -149,7 +149,7 @@ class ModelRunner:
     
     # 测试B区的极限
     def warmup_model(self):
-        # 初始化cashe
+        # 初始化cache
         torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats()
         max_num_batched_tokens, max_model_len = self.config.max_num_batched_tokens, self.config.max_model_len
@@ -159,16 +159,21 @@ class ModelRunner:
         num_seqs = min(max_num_batched_tokens // seq_len, self.config.max_num_seqs)
         # 列表推导式 生成一批全0的假请求用于预热
         # [0] * seq_len：生成一个长度为 seq_len、里面全是 0 的列表
-        # 
         seqs = [Sequence([0] * seq_len) for _ in range(num_seqs)]
         for seq in seqs:
+            # 绕过 scheduler，手动指定每条假请求本步要计算的 token 数
+            # 故意按这个“最坏极限情况”跑一次预热
             seq.num_scheduled_tokens = seq_len
+        # 跑完的数据记录在torch.cuda.memory_stats() 自动记录
+        # torch.cuda.memory_stats()只保存最大值
         self.run(seqs, True)
         torch.cuda.empty_cache()
 
+    # 将剩余显存分配给C区
     def allocate_kv_cache(self):
         config = self.config
         hf_config = config.hf_config
+        # 
         free, total = torch.cuda.mem_get_info()
         used = total - free
         peak = torch.cuda.memory_stats()["allocated_bytes.all.peak"]
