@@ -63,6 +63,8 @@ class LLMEngine:
         # 对模型进程初始化
         # 与GPU的SIMT不同 这里的所有子进程都需要在后面手动分配任务
         # 此处0是进程逻辑号码
+        # 此处因为warmup在ModelRunner的init里面 所以此时的block_table还是空的
+        # 所以可以正常检查走prefill_prepare的continue路线
         self.model_runner = ModelRunner(config, 0, self.events)
         self.tokenizer = AutoTokenizer.from_pretrained(config.model, use_fast=True)
         config.eos = self.tokenizer.eos_token_id

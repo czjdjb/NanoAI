@@ -264,9 +264,11 @@ class ModelRunner:
             # 同时也是下一个待计算token的起始index
             start = seq.num_cached_tokens
             # 准备要处理的token数量
+            # q结尾是因为4个作为Q
             seqlen_q = seq.num_scheduled_tokens
             # 当前 seq 内部本次计算的结束位置
             end = start + seqlen_q
+            # k结尾是因为 作为KV被查阅
             seqlen_k = end
             # extend表示把一个列表拆开 然后接到末尾
             # 把当前的要处理的token放到ids这个大的list里面
@@ -274,13 +276,23 @@ class ModelRunner:
             # 保存每个 token 在各自对话中的绝对位置编号
             # 给RoPE位置编码用
             positions.extend(range(start, end))
-            # 
+            # cu前缀的意思是累加的意思 两个cu值是处于gpu
+            # 假如CPU需要一个值在GPU上面 那么CPU需要等待GPU的所有任务结束才能去获得这个值
+            # 此时CPU被强锁
+            # cuq的末尾拼接当前seq的start
             cu_seqlens_q.append(cu_seqlens_q[-1] + seqlen_q)
+            # cukcuq的末尾拼接当前seq的end
             cu_seqlens_k.append(cu_seqlens_k[-1] + seqlen_k)
+            # 此处求max是为了给FlashAttention确定启动的CUDA Grid维度 Grid 必须规整 不允许锯齿形
+            # 获得q的最大维度 另外一个维度是len(seqs)
             max_seqlen_q = max(seqlen_q, max_seqlen_q)
+            # 获得k的最大维度
             max_seqlen_k = max(seqlen_k, max_seqlen_k)
-            if not seq.block_table:    # warmup
+            # block_table空的时候说明是warm up阶段 所以后面分配内存的不用管了
+            # 包含在run函数 run函数包含在warmup_model wamup_model包含在init 所以这个是可以走的
+            if not seq.block_table:    
                 continue
+            # 
             start_block = start // self.block_size
             end_block = (end + self.block_size - 1) // self.block_size
             for i in range(start_block, end_block):
