@@ -1,5 +1,7 @@
 # infra的主要工作在于如何处理上下文边界以及超额输入的问题
 
+#model runner是管理执行层 负责分配GPU显存 管理pytorch模型 和CUDA Graph、NCCL 多卡通信
+
 # 整个会话分成三个部分
 # A 区：模型权重 Qwen3 参数
 # B 区：临时激活区 单步算 QKV / MLP / Attention 时的临时中间张量
@@ -13,6 +15,7 @@
 # 场景 2：C 区够用，但 B 区（单步临时激活区）装不下
 # 单条超长prompt的KV块C区完全放得下 但一次性送进GPU计算会让临时激活显存超出 B 区上限->chunk prefill
 
+# 序列化的库
 import pickle
 import torch
 import torch.distributed as dist
