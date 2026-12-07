@@ -58,7 +58,7 @@ class Sequence:
         self.num_tokens = len(self.token_ids)
         # 原始prompt输入
         self.num_prompt_tokens = len(token_ids)
-        # 已经有 KV Cache 计算好并存在显存里的 token 数
+        # 已经有 KV Cache 计算好并存在显存里的 token 数 针对本seq
         # 因为本身模型是前向的 所以只要知道当前的位置
         # 模型会直接跳到 num_cached_tokens 这个下标开始继续 Prefill
         # 用于前缀缓存 以及命中

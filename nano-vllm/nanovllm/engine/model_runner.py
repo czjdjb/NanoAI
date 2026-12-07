@@ -232,7 +232,12 @@ class ModelRunner:
     # 将seq内部的各种逻辑块等翻译为GPU的cuda使用的地址
     # 将数据从CPU搬运到GPU
     
-    # 
+    # 把同batch的seq的block_tables末尾用-1补齐 比如
+    # seqA.block_table = [5, 12, 3]
+    # seqB.block_table = [8]
+    # output = [[ 5, 12,  3],[ 8, -1, -1]]
+    # 补齐的原因：GPU 的 Tensor 在显存里是拉平的一维连续内存，必须把每行补齐成相同长度，
+    # PyTorch 才能建出张量，GPU 线程也才能用 起点 + 行号 × 固定行长 + 列号 一步直接算出地址。O(1)
     def prepare_block_tables(self, seqs: list[Sequence]):
         max_len = max(len(seq.block_table) for seq in seqs)
         block_tables = [seq.block_table + [-1] * (max_len - len(seq.block_table)) for seq in seqs]
@@ -244,6 +249,7 @@ class ModelRunner:
         block_tables = torch.tensor(block_tables, dtype=torch.int32, pin_memory=True).cuda(non_blocking=True)
         return block_tables
 
+    # 无 Padding 拼接 + 逐 token 槽位映射
     def prepare_prefill(self, seqs: list[Sequence]):
         input_ids = []
         positions = []
@@ -254,12 +260,21 @@ class ModelRunner:
         slot_mapping = []
         block_tables = None
         for seq in seqs:
+            # 当前seq已cache的token数量
+            # 同时也是下一个待计算token的起始index
             start = seq.num_cached_tokens
+            # 准备要处理的token数量
             seqlen_q = seq.num_scheduled_tokens
+            # 当前 seq 内部本次计算的结束位置
             end = start + seqlen_q
             seqlen_k = end
+            # extend表示把一个列表拆开 然后接到末尾
+            # 把当前的要处理的token放到ids这个大的list里面
             input_ids.extend(seq[start:end])
+            # 保存每个 token 在各自对话中的绝对位置编号
+            # 给RoPE位置编码用
             positions.extend(range(start, end))
+            # 
             cu_seqlens_q.append(cu_seqlens_q[-1] + seqlen_q)
             cu_seqlens_k.append(cu_seqlens_k[-1] + seqlen_k)
             max_seqlen_q = max(seqlen_q, max_seqlen_q)

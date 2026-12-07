@@ -168,6 +168,7 @@ class Scheduler:
             # hash_blocks为命中缓存的时候用的
             self.block_manager.hash_blocks(seq)
             # 统计本seq这次step完成的token并计入总的cashe_token
+            # num_cached_token推进num_scheduled_tokens进度
             seq.num_cached_tokens += seq.num_scheduled_tokens
             # 把本次的token初始化
             seq.num_scheduled_tokens = 0
