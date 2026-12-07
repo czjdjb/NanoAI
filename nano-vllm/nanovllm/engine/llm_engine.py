@@ -62,6 +62,7 @@ class LLMEngine:
             self.events.append(event)
         # 对模型进程初始化
         # 与GPU的SIMT不同 这里的所有子进程都需要在后面手动分配任务
+        # 此处0是进程逻辑号码
         self.model_runner = ModelRunner(config, 0, self.events)
         self.tokenizer = AutoTokenizer.from_pretrained(config.model, use_fast=True)
         config.eos = self.tokenizer.eos_token_id

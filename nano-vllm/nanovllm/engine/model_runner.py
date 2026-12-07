@@ -15,9 +15,12 @@
 # 场景 2：C 区够用，但 B 区（单步临时激活区）装不下
 # 单条超长prompt的KV块C区完全放得下 但一次性送进GPU计算会让临时激活显存超出 B 区上限->chunk prefill
 
+#modelRunner只负责拿着调度器给的名单 把里面的实际 token_ids 和下标打包搬进 GPU 显存，跑完模型前向和采样
+
 # 序列化的库
 import pickle
 import torch
+# dist是分布式
 import torch.distributed as dist
 from multiprocessing.synchronize import Event
 from multiprocessing.shared_memory import SharedMemory
@@ -34,21 +37,35 @@ class ModelRunner:
     # 启动ABC三区 为显存划界
     def __init__(self, config: Config, rank: int, event: Event | list[Event]):
         self.config = config
+        # 自动读取模型的架构
         hf_config = config.hf_config
         self.block_size = config.kvcache_block_size
         self.enforce_eager = config.enforce_eager
         self.world_size = config.tensor_parallel_size
+        # rank 就是当前进程在多卡并行里的编号
         self.rank = rank
+        # event是多进程之间的唤醒信号灯 
+        # 子进程休眠 self.event.wait()
+        # 子进程唤醒 event.set()
+        # 子进程重置 self.event.clear()
         self.event = event
 
-        dist.init_process_group("nccl", "tcp://localhost:2333", world_size=self.world_size, rank=rank)
+        # NCCl语法
+        dist.init_process_group("nccl", "tcp://localhost:2333", 
+                                world_size=self.world_size, rank=rank)
+        # 一个进程用一个卡
         torch.cuda.set_device(rank)
+        # 设置默认精度
         default_dtype = torch.get_default_dtype()
         torch.set_default_dtype(hf_config.dtype)
         torch.set_default_device("cuda")
+        # 只能用qwen3
         self.model = Qwen3ForCausalLM(hf_config)
+        # 固定好A区
         load_model(self.model, config.model)
+        # 负责采样
         self.sampler = Sampler()
+        # 测算B区 即统计模型前向计算时临时占用的“激活显存峰值区”
         self.warmup_model()
         self.allocate_kv_cache()
         if not self.enforce_eager:
@@ -145,7 +162,9 @@ class ModelRunner:
                 layer_id += 1
 
     # GPU张量翻译模块
-    
+    # 将分散的多个seq的请求 合并成一个大的请求
+    # 将seq内部的各种逻辑块等翻译为GPU的cuda使用的地址
+    # 将数据从CPU搬运到GPU
     def prepare_block_tables(self, seqs: list[Sequence]):
         max_len = max(len(seq.block_table) for seq in seqs)
         block_tables = [seq.block_table + [-1] * (max_len - len(seq.block_table)) for seq in seqs]

@@ -5,6 +5,7 @@
 # 因为整体工作就是记录几个计算池在不同阶段下的变化 所以计算量不大 用串行足够
 # deque是双端队列
 # 调度的时候以seq调度 分配的时候以block分配
+# scheduler只负责管 Sequence 的状态和元数据
 from collections import deque
 
 from nanovllm.config import Config
