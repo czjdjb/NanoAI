@@ -22,6 +22,7 @@ import pickle
 import torch
 # dist是分布式
 import torch.distributed as dist
+# 多进程操作
 from multiprocessing.synchronize import Event
 from multiprocessing.shared_memory import SharedMemory
 
@@ -80,9 +81,14 @@ class ModelRunner:
         # 回复到全局默认原样
         torch.set_default_dtype(default_dtype)
 
+        # 所有子进程等待rank0创建好sharememory 在barrier等待
+        # 只有rank0使用scheduler shm用于发布scheduler的任务 其他子进程根据shm的要求 完成任务
         if self.world_size > 1:
             if rank == 0:
+                # 只有rank0使用这块shm 拥有所有权 其他的进程只有read
                 self.shm = SharedMemory(name="nanovllm", create=True, size=2**20)
+                # 多进程集合点
+                # 只有所有进程都走到这一步才会开始下一步
                 dist.barrier()
             else:
                 dist.barrier()
@@ -92,18 +98,23 @@ class ModelRunner:
     # exit
     def exit(self):
         if self.world_size > 1:
+            # close断开连接
             self.shm.close()
             dist.barrier()
             if self.rank == 0:
+                # 彻底销毁此处shm
                 self.shm.unlink()
+        # 去掉cuda graph
         if not self.enforce_eager:
             del self.graphs, self.graph_pool
+        # 用于cpu和gpu同步的
         torch.cuda.synchronize()
+        # 销毁分布式通信组，释放 NCCL 通信连接与显存缓冲区
         dist.destroy_process_group()
 
     # 多卡张量并行通信大模块
     
-    #
+    # 
     def loop(self):
         while True:
             method_name, args = self.read_shm()
@@ -136,12 +147,19 @@ class ModelRunner:
 
     # 为显存划界出ABC三区大模块
     
+    # 测试B区的极限
     def warmup_model(self):
+        # 初始化cashe
         torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats()
         max_num_batched_tokens, max_model_len = self.config.max_num_batched_tokens, self.config.max_model_len
+        # 单seq的prompt+generate的预算最大是多大
         seq_len = min(max_num_batched_tokens, max_model_len)
+        # 考虑token预算的情况下 最多能有多少并行的seq
         num_seqs = min(max_num_batched_tokens // seq_len, self.config.max_num_seqs)
+        # 列表推导式 生成一批全0的假请求用于预热
+        # [0] * seq_len：生成一个长度为 seq_len、里面全是 0 的列表
+        # 
         seqs = [Sequence([0] * seq_len) for _ in range(num_seqs)]
         for seq in seqs:
             seq.num_scheduled_tokens = seq_len

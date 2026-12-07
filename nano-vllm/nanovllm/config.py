@@ -20,8 +20,9 @@ class Config:
     model: str
     # 调度器(scheduler)单步可以安排处理的token总预算
     # generate一次可以提交多个请求 engine通过step() 让scheduler决定当前选哪些请求 各处理多少token 再交给ModelRunner执行
+    # 所有并行seq加一块的prompt+generate的
     max_num_batched_tokens: int = 16384
-    # 单步调度的序列数量上限
+    # 单步调度的并行序列数量上限
     max_num_seqs: int = 512
     # 引擎设置的单条序列总长度上限
     # prmopt+generate产生的总token的数量
