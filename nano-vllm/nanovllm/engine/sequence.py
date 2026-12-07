@@ -52,6 +52,7 @@ class Sequence:
         self.token_ids = copy(token_ids)
         # 单独记一下当前最后一个 toke
         # 原因是 Decode 阶段每步只需要把“最新那1个token喂给模型 来计算新的Q
+        # 方便model_runner进行prepare_decode->input_ids
         self.last_token = token_ids[-1]
         # 当前的总token数量 prompt+completion所有的token
         # 对maxtoken以及多卡反序列化的时候有用

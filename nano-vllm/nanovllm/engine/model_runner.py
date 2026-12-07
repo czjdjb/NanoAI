@@ -327,18 +327,21 @@ class ModelRunner:
             block_tables = self.prepare_block_tables(seqs)
         # 对张量进行打包转格式 + 异步搬上 GPU
         input_ids = torch.tensor(input_ids, dtype=torch.int64, pin_memory=True).cuda(non_blocking=True)
+        # 针对input_ids设置的
         positions = torch.tensor(positions, dtype=torch.int64, pin_memory=True).cuda(non_blocking=True)
         cu_seqlens_q = torch.tensor(cu_seqlens_q, dtype=torch.int32, pin_memory=True).cuda(non_blocking=True)
         cu_seqlens_k = torch.tensor(cu_seqlens_k, dtype=torch.int32, pin_memory=True).cuda(non_blocking=True)
+        # 针对物理块
         slot_mapping = torch.tensor(slot_mapping, dtype=torch.int32, pin_memory=True).cuda(non_blocking=True)
         # 打包上下文
         # 此处是执行上下文 平时的上下文是对话上下文
         # 执行上下文 Prefill 还是 Decode、每条对话的边界在哪、KV 写进哪个 slot 临时信息
         # 对话上下文 Prompt、历史消息 token，以及存下来的 KV Cache 长期留存
+        # set_context是utils的函数 用于制作一个临时的存储空间 主要是方便qwen3模型接口
         set_context(True, cu_seqlens_q, cu_seqlens_k, max_seqlen_q, max_seqlen_k, slot_mapping, None, block_tables)
         return input_ids, positions
 
-    # decode的准备
+    # decode的准备 每条固定一个token
     def prepare_decode(self, seqs: list[Sequence]):
         input_ids = []
         positions = []
@@ -346,9 +349,11 @@ class ModelRunner:
         context_lens = []
         for seq in seqs:
             input_ids.append(seq.last_token)
+            # 因为每次只使用一个token
             positions.append(len(seq) - 1)
             context_lens.append(len(seq))
             slot_mapping.append(seq.block_table[-1] * self.block_size + seq.last_block_num_tokens  - 1)
+        # 数据处理同prefill
         input_ids = torch.tensor(input_ids, dtype=torch.int64, pin_memory=True).cuda(non_blocking=True)
         positions = torch.tensor(positions, dtype=torch.int64, pin_memory=True).cuda(non_blocking=True)
         slot_mapping = torch.tensor(slot_mapping, dtype=torch.int32, pin_memory=True).cuda(non_blocking=True)
@@ -390,7 +395,8 @@ class ModelRunner:
         reset_context()
         return token_ids
 
-    # CUDA Graph加速
+    # CUDA Graph加速模块
+    # decode阶段使用 因为decode变化少
     @torch.inference_mode()
     def capture_cudagraph(self):
         config = self.config
