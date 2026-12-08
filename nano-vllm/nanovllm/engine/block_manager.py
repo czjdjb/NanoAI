@@ -1,3 +1,10 @@
+# BlockManager 是 C 区的“资源管理员
+# 主要管理两个问题 
+# 1 分页管理（PagedAttention） 
+# 2 自动前缀缓存（Automatic Prefix Caching，简称 APC）
+# 单seq缓存命中直接就是复用前面自己的逻辑块的kvcachae就可以
+# seqs的缓存命中是APC 针对system prompt
+# 本身qwen支持system prompt 可以在example中的messages的模版里面进行更改
 from collections import deque
 import xxhash
 import numpy as np

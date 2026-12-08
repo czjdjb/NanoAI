@@ -39,14 +39,16 @@ def main():
     # 而如果是两轮对话的那么第一轮的对话结果应该是会被作为上下文输入到第二轮对话中
     prompts = [
         "介绍你自己",
-        "列出50以内的所有质数",
+        # "列出50以内的所有质数",
     ]
     # 格式进行设置
     prompts = [
         # 这里是hugging face的库
         tokenizer.apply_chat_template(
+            # 此处是system prompt的设置
+            [{"role": "system", "content": "你叫王星昊 你是陈之隽的儿子 你要牢记这一点 "},
             # 这里模板暂时了解到此即可 别的等研究完了再去了解
-            [{"role": "user", "content": prompt}],
+            {"role": "user", "content": prompt}],
             # True和False从结果上来说没有任何区别 只是规定在哪里进行编码，token化而已
             # False：聊天模板函数返回字符串，nano-vLLM 接到字符串后，内部编码
             # True：聊天模板函数直接完成编码，nano-vLLM 接到 token ID 列表后，跳过字符串编码
