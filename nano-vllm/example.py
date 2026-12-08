@@ -46,7 +46,8 @@ def main():
         # 这里是hugging face的库
         tokenizer.apply_chat_template(
             # 此处是system prompt的设置
-            [{"role": "system", "content": "你叫王星昊 你是陈之隽的儿子 你要牢记这一点 "},
+            [
+                # {"role": "system", "content": "你叫王星昊 你是陈之隽的儿子 你要牢记这一点 "},
             # 这里模板暂时了解到此即可 别的等研究完了再去了解
             {"role": "user", "content": prompt}],
             # True和False从结果上来说没有任何区别 只是规定在哪里进行编码，token化而已

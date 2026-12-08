@@ -11,14 +11,20 @@ import numpy as np
 
 from nanovllm.engine.sequence import Sequence
 
-
+# 单块设置
 class Block:
 
+    # 
     def __init__(self, block_id):
+        # 
         self.block_id = block_id
         self.ref_count = 0
+        # hash编码 用于命中缓存 本block+前面的所有的block一块计算出hash
+        # 算的时候是单条 seq 自己内部从第 0 块往后串
+        # 如果就是出现相同的hash 直接服用了
         self.hash = -1
         self.token_ids = []
+
 
     def update(self, hash: int, token_ids: list[int]):
         self.hash = hash
