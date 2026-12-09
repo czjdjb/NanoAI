@@ -90,6 +90,7 @@ class LLMEngine:
     # 先进行调度
     def step(self):
         # 选择这一轮要进行计算的名单
+        # 内部有block_manager
         seqs, is_prefill = self.scheduler.schedule()
         # 用来统计本轮用了多少token
         num_tokens = sum(seq.num_scheduled_tokens for seq in seqs) if is_prefill else -len(seqs)

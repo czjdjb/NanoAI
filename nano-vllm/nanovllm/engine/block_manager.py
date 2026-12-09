@@ -15,7 +15,6 @@ from nanovllm.engine.sequence import Sequence
 class Block:
 
     def __init__(self, block_id):
-        # 
         self.block_id = block_id
         # 引用计数 Reference Count
         # 防止多条对话共享同一块显存时，某一条先结束就把这块显存误释放了
@@ -47,7 +46,9 @@ class BlockManager:
         self.block_size = block_size
         self.blocks: list[Block] = [Block(i) for i in range(num_blocks)]
         self.hash_to_block_id: dict[int, int] = dict()
+        # 空闲块队列 右进左出 deque是为了按顺序存取
         self.free_block_ids: deque[int] = deque(range(num_blocks))
+        # running块set 判断是否正在运行 set查的快 删的快
         self.used_block_ids: set[int] = set()
 
     # 和普通在class内部def方法的区别在于
@@ -57,21 +58,29 @@ class BlockManager:
     @classmethod
     # 此处采用 链式哈希 Chained Hashing
     # 因为因果自注意力第i块的KV矩阵不仅取决于第i块自己的token，还取决于前面第0到第i-1块的所有token
-    # 此处用的xxhash极速非加密哈希
+    # 此处用的xxhash极速非加密哈希 比sha256运算速度快 不像hash()之前加入随机数
+    # 结果稳定，方便跨请求校验与复用
     def compute_hash(cls, token_ids: list[int], prefix: int = -1):
         h = xxhash.xxh64()
+        # prefix是链式哈希的前一块的哈希值
         if prefix != -1:
             h.update(prefix.to_bytes(8, "little"))
         h.update(np.array(token_ids).tobytes())
         return h.intdigest()
-
+    # 单块分块
+    # 而且我看model runner里面都是对seq进行操作的 为什么这里变成对block操作了
     def _allocate_block(self) -> int:
+        # 分配的时候把空闲的block pop出去
         block_id = self.free_block_ids.popleft()
         block = self.blocks[block_id]
+        # 不能正在被使用
         assert block.ref_count == 0
+        # 这里if的语法没懂 dict本身不该是空的吗 这里为啥还要get
         if block.hash != -1 and self.hash_to_block_id.get(block.hash) == block_id:
             del self.hash_to_block_id[block.hash]
+        # 为什么这里还需要rest 本身不就是从deque里面取出来的新块吗
         block.reset()
+        # 给block标记
         self.used_block_ids.add(block_id)
         return block_id
 
