@@ -79,6 +79,8 @@ class BlockManager:
         assert block.ref_count == 0
         # 如果这个物理块曾经登记过缓存
         # 且字典里这条 hash 当前确实指向它自己，就删掉旧记录
+        # and后面的是防止hash一样的情况 所以用block_id进行判断 
+        # 看字典里面的value(block_id)和实际的block_id能否对上 防止删错了
         if block.hash != -1 and self.hash_to_block_id.get(block.hash) == block_id:
             del self.hash_to_block_id[block.hash]
         # 刚启动的block是新的 但是经过几轮seq使用后本身会带着原先seq的kv信息
@@ -89,11 +91,21 @@ class BlockManager:
         self.used_block_ids.add(block_id)
         return block_id
 
-    # 
+    # 常规直觉设计：allocate 只管借出 block_id，deallocate 立刻清空缓存并重置物理块，
+    # 若要复用 System Prompt 则单独开辟固定常驻空间。
+    # 但此处采用惰性淘汰（Lazy Eviction）：
+    # _deallocate_block 只把物理块从 used_block_ids 移回 free_block_ids 队尾，不删 hash 也不清空数据；
+    # _allocate_block 在真正要覆写旧块时，才删除它在 hash_to_block_id 中的旧记录并 reset()；
+    # 新算完的块由 hash_blocks() 登记进 hash_to_block_id。
+    # 好处：seq1 跑完释放后留下的物理 KV 块仍留在空闲池里，后续 seq2 进来时不仅能通过 hash 复用相同的
+    # System Prompt，如果是多轮对话（seq2 开头包含 seq1 的完整历史），还能把整段历史 KV 一起复用。
+    # 一套统一机制自动覆盖所有相同前缀，省掉专门给 System Prompt 预留常驻空间和额外的特殊判断。
+    # deallocate只负责报备
     def _deallocate_block(self, block_id: int):
         assert self.blocks[block_id].ref_count == 0
         self.used_block_ids.remove(block_id)
         self.free_block_ids.append(block_id)
+
 
     def can_allocate(self, seq: Sequence) -> int:
         h = -1
@@ -112,6 +124,8 @@ class BlockManager:
             return -1
         return num_cached_blocks
 
+    # 对于hash命中的 直接把当前块放入seq.block_table
+    # 对于未命中的采取_allocate_block 把清空的块放入对应的记录
     def allocate(self, seq: Sequence, num_cached_blocks: int):
         assert not seq.block_table
         h = -1
@@ -131,6 +145,10 @@ class BlockManager:
             seq.block_table.append(self._allocate_block())
         seq.num_cached_tokens = num_cached_blocks * self.block_size
 
+    # deallocate（退房报备）：逻辑上清空 seq.block_table 
+    # 并把物理块放回 free_block_ids 空闲队列（交还使用权），
+    # 但物理上不清空显存 KV 和 hash 索引，
+    # 原地保留等待后续相同前缀复用（或排到队头被新请求覆写）。
     def deallocate(self, seq: Sequence):
         for block_id in reversed(seq.block_table):
             block = self.blocks[block_id]
