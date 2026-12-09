@@ -14,15 +14,18 @@ from nanovllm.engine.sequence import Sequence
 # 单块设置
 class Block:
 
-    # 
     def __init__(self, block_id):
         # 
         self.block_id = block_id
+        # 引用计数 Reference Count
+        # 防止多条对话共享同一块显存时，某一条先结束就把这块显存误释放了
         self.ref_count = 0
         # hash编码 用于命中缓存 本block+前面的所有的block一块计算出hash
         # 算的时候是单条 seq 自己内部从第 0 块往后串
-        # 如果就是出现相同的hash 直接服用了
+        # 如果就是出现相同的hash 直接复用了
         self.hash = -1
+        # 存储256个token整数ID
+        # 哈希碰撞的时候可以再直接对ids进行校验
         self.token_ids = []
 
 
@@ -30,8 +33,10 @@ class Block:
         self.hash = hash
         self.token_ids = token_ids
 
+    # 重置
     def reset(self):
         self.ref_count = 1
+        # hash一定大于等于0 设置为-1相当于给初始化了
         self.hash = -1
         self.token_ids = []
 
@@ -45,7 +50,14 @@ class BlockManager:
         self.free_block_ids: deque[int] = deque(range(num_blocks))
         self.used_block_ids: set[int] = set()
 
+    # 和普通在class内部def方法的区别在于
+    # 1 方法里面不用写self 同时也没法调用self里面的属性 比如self.a没法用
+    # 2 在外面使用class的时候不用创造实例才能使用这个方法 可以直接就使用这个方法 比如
+    # BlockManager.compute_hash([1, 2, 3])
     @classmethod
+    # 此处采用 链式哈希 Chained Hashing
+    # 因为因果自注意力第i块的KV矩阵不仅取决于第i块自己的token，还取决于前面第0到第i-1块的所有token
+    # 此处用的xxhash极速非加密哈希
     def compute_hash(cls, token_ids: list[int], prefix: int = -1):
         h = xxhash.xxh64()
         if prefix != -1:
