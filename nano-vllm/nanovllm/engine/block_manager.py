@@ -106,20 +106,29 @@ class BlockManager:
         self.used_block_ids.remove(block_id)
         self.free_block_ids.append(block_id)
 
-
+    # 
     def can_allocate(self, seq: Sequence) -> int:
+        # 链式哈希值
         h = -1
+        # 已经进入缓存的block
         num_cached_blocks = 0
+        # 要给seq分配的block的数量
         num_new_blocks = seq.num_blocks
         for i in range(seq.num_blocks - 1):
+            # 第i个逻辑块对应的所有tokenids 方便计算hash
             token_ids = seq.block(i)
+            # 计算链式hash
             h = self.compute_hash(token_ids, h)
+            # 获取block id
+            # 物理块的id
             block_id = self.hash_to_block_id.get(h, -1)
+            # 物理块为-1的时候是啥
             if block_id == -1 or self.blocks[block_id].token_ids != token_ids:
                 break
             num_cached_blocks += 1
             if block_id in self.used_block_ids:
                 num_new_blocks -= 1
+        # 如果可以分配的不够需要的 就返回-1
         if len(self.free_block_ids) < num_new_blocks:
             return -1
         return num_cached_blocks

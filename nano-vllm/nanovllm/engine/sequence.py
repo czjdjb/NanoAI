@@ -134,6 +134,7 @@ class Sequence:
         return self.num_tokens - (self.num_blocks - 1) * self.block_size
 
     # 按blockSize切块 然后返回对应块的tokenId的列表
+    # 返回的是对应的逻辑块的所有token 方便后面计算hash值
     def block(self, i):
         assert 0 <= i < self.num_blocks
         return self.token_ids[i*self.block_size: (i+1)*self.block_size]
