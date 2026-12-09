@@ -212,7 +212,9 @@ class ModelRunner:
         head_dim = getattr(hf_config, "head_dim", hf_config.hidden_size // hf_config.num_attention_heads)
         # 此处是在计算每个KVBlock需要多大的内存
         # 单token位置的计算公式
+        # 公式：
         # block_bytes=2×L×B×(H_kv/TP)​​×D_head​×s
+        
         # 2 表示KV两份缓存
         # L 表示transformer的层数 num_hidden_layers
         # B 表示block_size block是KVblock的size大小
@@ -226,7 +228,9 @@ class ModelRunner:
         # 像qwen3模型的架构有28层transformer块 那么需要存储28个块的4个KV头的所有的KVcache
         block_bytes = 2 * self.block_size * hf_config.num_hidden_layers  * num_kv_heads * head_dim * hf_config.dtype.itemsize
         # C区大小配置
+        # 公式：
         # C区预算==total×u−used−(peak−current)
+        
         # total * u：允许本引擎使用的总显存天花板 u是config里面的选择的允许使用的显存的大小
         # used = total - free： 此时此刻显卡上已经占掉的物理总显存 A区占用部分
         # peak−current：因为peak是A+B的占用 减掉current之后剩余的就是B了

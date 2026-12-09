@@ -74,7 +74,11 @@ class Sequence:
         # prefill是变化的 decode是固定1
         self.num_scheduled_tokens = 0
         self.is_prefill = True
-        # KVcashe在KVblock的映射表
+        # KVcashe在KVblock的映射表 在model_runner的allocate_kv_cache中
+        # 整体分配的时候是物理块进行分割 
+        # 也就是说对于整个seqs是物理块 
+        # 然后分割给各个seq 
+        # 每个seq自己内部按顺序有自己的逻辑块 所以需要block_table进行逻辑和物理进行一一对应
         self.block_table = []
         # 针对采样部分的设置 详见sampling_params.py文件
         self.temperature = sampling_params.temperature

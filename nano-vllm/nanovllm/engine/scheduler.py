@@ -162,6 +162,7 @@ class Scheduler:
     # 结算段 step结束时对seq的初始化
     # 后处理 当前step结束后的操作 
     # 写完后立刻归还显存
+    # 同时管理seq的释放 物理块的释放是在block_manager之中
     def postprocess(self, seqs: list[Sequence], token_ids: list[int], is_prefill: bool):
         # zip同llm_engine
         for seq, token_id in zip(seqs, token_ids):

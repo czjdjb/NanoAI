@@ -12,6 +12,7 @@ import numpy as np
 from nanovllm.engine.sequence import Sequence
 
 # 单块设置
+# 此处的设置是针对物理块的 针对第i个物理块的档案卡
 class Block:
 
     def __init__(self, block_id):
@@ -68,22 +69,27 @@ class BlockManager:
         h.update(np.array(token_ids).tobytes())
         return h.intdigest()
     # 单块分块
-    # 而且我看model runner里面都是对seq进行操作的 为什么这里变成对block操作了
+    # 此处对最小块进行处理 model_runner中是对seq进行操作
+    # 此处是对物理块进行操作的 而不是逻辑块
     def _allocate_block(self) -> int:
         # 分配的时候把空闲的block pop出去
         block_id = self.free_block_ids.popleft()
         block = self.blocks[block_id]
         # 不能正在被使用
         assert block.ref_count == 0
-        # 这里if的语法没懂 dict本身不该是空的吗 这里为啥还要get
+        # 如果这个物理块曾经登记过缓存
+        # 且字典里这条 hash 当前确实指向它自己，就删掉旧记录
         if block.hash != -1 and self.hash_to_block_id.get(block.hash) == block_id:
             del self.hash_to_block_id[block.hash]
-        # 为什么这里还需要rest 本身不就是从deque里面取出来的新块吗
+        # 刚启动的block是新的 但是经过几轮seq使用后本身会带着原先seq的kv信息
+        # 所以分配给新的逻辑块的时候需要reset 清理之前的信息
+        # 此处是惰性淘汰 方便命中缓存的时候复用 只有分给新的seq的时候才会进行初始化
         block.reset()
         # 给block标记
         self.used_block_ids.add(block_id)
         return block_id
 
+    # 
     def _deallocate_block(self, block_id: int):
         assert self.blocks[block_id].ref_count == 0
         self.used_block_ids.remove(block_id)
