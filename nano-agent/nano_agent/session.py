@@ -68,6 +68,8 @@ class TaskState:
     tool_calls: int = 0
     stop_blocks: int = 0
     last_validation: str = ""
+    child_model_calls: int = 0
+    child_tool_calls: int = 0
 
 
 class Session:
@@ -92,8 +94,8 @@ class Session:
                 with self.path.open("ab") as stream:
                     stream.write(b"\n")
         if not self.events:
-            self.emit("session_start", prefix=prefix, schemas=schemas, root=str(self.root),
-                      resources=resources or [], components=components or {})
+            initial = prefix() if callable(prefix) else {"prefix": prefix, "resources": resources or []}
+            self.emit("session_start", **initial, schemas=schemas, root=str(self.root), components=components or {})
         self.meta = copy.deepcopy(self.events[0]["data"])
         for event in self.events:
             if event["type"] == "workspace_relocated":
@@ -118,6 +120,9 @@ class Session:
             self.task.model_calls += 1
         elif kind == "tool_call":
             self.task.tool_calls += 1
+        elif kind == "subagent_usage":
+            self.task.child_model_calls += data.get('model_calls', 0)
+            self.task.child_tool_calls += data.get('tool_calls', 0)
         elif kind == "hook_block":
             self.task.stop_blocks += 1
             self.task.last_validation = data["reason"]

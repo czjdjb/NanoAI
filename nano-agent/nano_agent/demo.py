@@ -7,7 +7,7 @@ from uuid import uuid4
 from .loop import Agent, Config
 from .models import MockModel
 
-NAMES = ("repair", "context", "resume", "subagent")
+NAMES = ("repair", "context", "resume", "subagent", "budget")
 
 
 def call(name, **args):
@@ -125,15 +125,36 @@ def subagent(root, observer):
     }
 
 
-def run_demo(name, workspace, observer=None, context_policy=None):
+def budget(root, observer, budget_policy=None):
+    policy = budget_policy or 'shared-v2'
+    child = MockModel(['Child investigation complete.'])
+    model = MockModel([call('spawn_subagent', task='Brief read-only investigation.'), 'Parent complete.'], child=child)
+    result, agent = _run(root, model, 'Investigate with a child under a two-call budget.', observer,
+                         config=Config(max_turns=2, budget_policy=policy))
+    expected = 'turn_limit' if policy == 'shared-v2' else 'success'
+    checks = {'selected_policy': agent.budget.name == policy,
+              'child_ran': len(child.requests) == 1,
+              'expected_budget_behavior': result['status'] == expected,
+              'durable_child_usage': any(e['type'] == 'subagent_usage' for e in agent.session.events) == (policy == 'shared-v2')}
+    result['task_status'] = result['status']
+    result['status'] = 'success' if all(checks.values()) else 'demo_failed'
+    result['budget_policy'] = policy
+    result['actual_model_calls'] = len(result['metrics'])
+    return result, checks
+
+
+def run_demo(name, workspace, observer=None, context_policy=None, budget_policy=None):
     if name not in NAMES:
         raise ValueError("unknown demo")
-    root = Path(workspace).resolve() / ".nano_agent/demos" / f"{name}-{uuid4().hex}"
-    root.mkdir(parents=True, exist_ok=False)
-    runners = {"repair": repair, "context": context, "resume": resume, "subagent": subagent}
     if context_policy and name != "context":
         raise ValueError("--context-policy with --demo is supported by the context comparison demo")
-    result, checks = runners[name](root, observer, context_policy) if name == "context" else runners[name](root, observer)
+    if budget_policy and name != 'budget':
+        raise ValueError('--budget-policy with --demo is supported by the budget comparison demo')
+    root = Path(workspace).resolve() / ".nano_agent/demos" / f"{name}-{uuid4().hex}"
+    root.mkdir(parents=True, exist_ok=False)
+    runners = {"repair": repair, "context": context, "resume": resume, "subagent": subagent, 'budget': budget}
+    selection = budget_policy if name == 'budget' else context_policy
+    result, checks = runners[name](root, observer, selection) if name in {'context', 'budget'} else runners[name](root, observer)
     result.update(demo=name, workspace=str(root), checks=checks, mock=True,
                   metrics_note="Scripted behavior; tokens estimated; TTFT is local replay time; cache N/A.")
     if result["status"] != "success" or not all(checks.values()):

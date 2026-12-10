@@ -42,6 +42,8 @@ def format_event(event):
         details = f"status={data['status']} summary={canonical(data.get('summary', {}))}"
     elif kind == "subagent_metrics":
         details = f"child={data.get('child_id', 'legacy')} status={data['status']} requests={len(data['metrics'])}"
+    elif kind == 'subagent_usage':
+        details = f"charged model_calls={data['model_calls']} tool_calls={data['tool_calls']}"
     elif kind == "message":
         details = f"role={data['message']['role']}"
     elif kind == "model_response":

@@ -1,11 +1,9 @@
 """Explicit append-only workspace relocation. Old messages/prefix stay unchanged."""
-import argparse
 from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path, PureWindowsPath
 import shutil
-from uuid import uuid4
 from .session import canonical, read_events
 
 
@@ -58,27 +56,5 @@ def relocate_log(path, workspace, old_base, backup_dir):
             "root": str(new_root), "backup": str(backup)}
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--workspace", type=Path, default=Path.cwd())
-    parser.add_argument("--old-root", required=True)
-    args = parser.parse_args()
-    workspace = args.workspace.resolve()
-    backup = workspace / "work/relocation-backups" / uuid4().hex
-    # Scan actual top-level logs and eval histories, not immutable pytest fixtures
-    # or previous relocation backups.
-    roots = [workspace / ".nano_agent", *(workspace / "work").glob("eval-runs*")]
-    results = []
-    for root in roots:
-        if root.is_dir():
-            for path in sorted(root.rglob("session.jsonl")):
-                results.append(relocate_log(path, workspace, args.old_root, backup))
-    report = {"workspace": str(workspace), "backup": str(backup), "results": results,
-              "relocated": sum(r["status"] == "relocated" for r in results)}
-    destination = workspace / "work/workspace-relocation.json"
-    destination.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps({k: v for k, v in report.items() if k != "results"}, ensure_ascii=False))
-
-
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    raise SystemExit('The one-time migration CLI is retired. relocate_log remains available; old CLI is in the pre-redesign backup.')

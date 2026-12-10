@@ -2,6 +2,7 @@
 import copy
 import os
 import time
+from urllib.parse import urlparse
 from .compaction import token_bound
 from .protocol import ModelResponse
 
@@ -38,25 +39,41 @@ class MockModel:
 
 
 class OpenAIModel:
-    def __init__(self, model, base_url=None, api_key=None, max_output_tokens=2048):
+    def __init__(self, model, base_url=None, api_key=None, max_output_tokens=2048, thinking=None):
         from openai import OpenAI
         if not isinstance(max_output_tokens, int) or isinstance(max_output_tokens, bool) or max_output_tokens <= 0:
             raise ValueError("max_output_tokens must be a positive integer")
         self.model = model
+        if thinking not in (None, 'disabled', 'enabled'):
+            raise ValueError('thinking must be disabled, enabled or omitted')
+        self.thinking = thinking
         self.max_output_tokens = max_output_tokens
+        key_name = 'DEEPSEEK_API_KEY' if urlparse(base_url or '').hostname == 'api.deepseek.com' else 'OPENAI_API_KEY'
         self.client = OpenAI(
             base_url=base_url,
-            api_key=api_key or os.getenv("OPENAI_API_KEY") or os.getenv("DEEPSEEK_API_KEY") or "local",
+            api_key=api_key or os.getenv(key_name) or "local",
             timeout=60, max_retries=1,
         )
 
     def fork(self):
         return self  # Shared transport; conversation state is always an explicit input.
 
+    def close(self):
+        self.client.close()
+
     def complete(self, messages, tools):
+        try:
+            return self._complete(messages, tools)
+        except Exception as exc:
+            key = getattr(self.client, 'api_key', None)
+            if key and key in str(exc):
+                raise ValueError(str(exc).replace(key, '[REDACTED]')) from None
+            raise
+
+    def _complete(self, messages, tools):
         started = time.perf_counter()
         first, usage, finish_reason = None, None, None
-        content, calls = "", {}
+        content, reasoning, calls = "", "", {}
         params = {
             "model": self.model, "messages": messages, "stream": True,
             "stream_options": {"include_usage": True},
@@ -64,6 +81,8 @@ class OpenAIModel:
         }
         if tools:
             params["tools"] = tools
+        if getattr(self, 'thinking', None) is not None:
+            params['extra_body'] = {'thinking': {'type': self.thinking}}
         with self.client.chat.completions.create(**params) as stream:
             for chunk in stream:
                 if chunk.usage:
@@ -78,6 +97,7 @@ class OpenAIModel:
                 if first is None and (delta.content or delta.tool_calls):
                     first = (time.perf_counter() - started) * 1000
                 content += delta.content or ""
+                reasoning += getattr(delta, 'reasoning_content', None) or ''
                 for part in delta.tool_calls or []:
                     call = calls.setdefault(part.index, {
                         "id": "", "type": "function",
@@ -87,7 +107,7 @@ class OpenAIModel:
                     if part.function:
                         call["function"]["name"] += part.function.name or ""
                         call["function"]["arguments"] += part.function.arguments or ""
-                size = len(content) + sum(len(c["function"]["arguments"]) for c in calls.values())
+                size = len(content) + len(reasoning) + sum(len(c["function"]["arguments"]) for c in calls.values())
                 if size > 128000:
                     # Partial JSON is an audit attempt, never a runnable tool request.
                     content = content[:64000]
@@ -95,6 +115,8 @@ class OpenAIModel:
                     finish_reason = "hard_output_limit"
                     break
         message = {"role": "assistant", "content": content or None}
+        if reasoning:
+            message['reasoning_content'] = reasoning[:64000] if finish_reason == 'hard_output_limit' else reasoning
         if calls:
             message["tool_calls"] = [calls[i] for i in sorted(calls)]
         values = usage.model_dump() if usage else {}

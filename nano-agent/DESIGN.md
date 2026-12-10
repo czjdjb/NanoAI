@@ -1,4 +1,6 @@
-# nano-agent 白盒设计（唯一实现依据）
+# nano-agent 历史设计记录
+
+当前实施依据为 ARCHITECTURE_PLAN.md 和 ARCHITECTURE.md；下面保留历次方案及其当时的验证边界。
 
 ## 目标与硬约束
 Python >=3.11；只直接依赖 openai、pydantic、mcp、pytest 与标准库。
@@ -186,3 +188,14 @@ extras.py 负责项目内规则和命名模板；无新增依赖，不扩展工�
 消除 Tools.call/execute 的分支重复、恢复时输入与 Stop 消息的重复补齐，以及同步子进程每请求一回复场景中的常驻生产队列。SSE 测试共用服务器 fixture，原有断言保留。详见 ARCHITECTURE.md。
 
 代码规模按 AST/tokenize 排除注释、说明性字符串与空行；完整运行实现含所有可选组件、后端、Demo 与 Hook，测试评测单列。参照 nano-vllm 主包/入口及自有扩展 1945 行，运行代码上限为 2334 行。保留原有测试，不为行数删除有效验证。
+
+
+## 2026-12-10 先规划后的 Harness 重构
+
+实施前先形成 ARCHITECTURE_PLAN.md，保存完整旧版。按计划收敛主循环、请求装配、响应校验、预算与模型工厂，退役一次性迁移 CLI，但保留迁移 helper 与旧会话兼容。
+
+新增 LocalBudget/SharedBudget 策略切换、耐久子用量、批次预留、根截止时间与取消；共享计数在副作用前落盘，恢复不重获额度。时间仍是协作式检查；不声称能抢占阻塞代码或已实现精确的跨崩溃累计时间。
+
+复查修正了恢复时读取已冻结 AGENTS、任务尾部被截断、Pre Hook/Stop 后超时，以及凭据跨服务回退和错误回显问题。旧“截断超长任务后继续运行”用例按明确拒绝的新契约修改，原来的超长模型输出检查保留。其他旧断言保留。
+
+运行实现含所有后端、Demo、组件、Hook，排除注释/docstring/空行，控制在2334有效行内；测试评测单列。仅更新 nano-agent，不改 nano-vllm，不启动 GPU 推理；真实验证使用正式 CLI 的 DeepSeek 工厂，Key 不落盘。

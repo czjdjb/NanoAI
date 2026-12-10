@@ -1,6 +1,7 @@
 """Keep large observations on disk, with an explicit line-readable pointer."""
 from pathlib import Path
 from uuid import uuid4
+from .protocol import bounded  # Preserve the existing import path.
 
 
 class Spill:
@@ -22,9 +23,3 @@ class Spill:
         return (f"[SPILL {len(text)} chars → {relative}]\n{text[:self.preview]}\n"
                 f"...\n{text[-self.preview:]}\n"
                 f"Use read_file(path='{relative}', start=1, end=40) to inspect lines.")
-
-
-def bounded(text, limit):
-    text = str(text)
-    marker = "\n[TRUNCATED: hard input/output limit; request smaller chunks]"
-    return text if len(text) <= limit else text[:max(0, limit - len(marker))] + marker

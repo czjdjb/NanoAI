@@ -4,11 +4,13 @@ from contextlib import ExitStack
 import json
 from pathlib import Path
 import sys
+from urllib.parse import urlparse
 from nano_agent.extras import Extras
 from nano_agent.loop import Agent, Config, MockModel, OpenAIModel
 from nano_agent.mcp_bridge import MCPBridge
 from nano_agent.trace import ConsoleTrace, inspect_request, replay
 from nano_agent.compaction import CONTEXT_POLICIES
+from nano_agent.control import BUDGETS
 
 FEATURES = ("stop", "subagents", "spill", "compact", "skills")
 
@@ -30,11 +32,12 @@ def parse_args():
     parser.add_argument("--nano-vllm-temperature", type=float, default=0.1)
     parser.add_argument("--nano-vllm-timeout", type=float, default=120)
     parser.add_argument("--base-url")
-    parser.add_argument("--model", default="deepseek-chat")
+    parser.add_argument("--model", default="deepseek-flash")
+    parser.add_argument("--thinking", choices=("disabled", "enabled"))
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--resume", type=Path)
     mode.add_argument("--replay", type=Path, help="read-only event timeline")
-    mode.add_argument("--demo", choices=("repair", "context", "resume", "subagent"))
+    mode.add_argument("--demo", choices=("repair", "context", "resume", "subagent", "budget"))
     mode.add_argument("--list-extras", action="store_true", help="list available rules and templates without a model call")
     parser.add_argument("--template", help="expand a named prompt template with the explicit task")
     parser.add_argument("--rule", action="append", default=[], help="enable a named rule for a new session; repeatable")
@@ -44,6 +47,7 @@ def parse_args():
     parser.add_argument("--hooks", type=Path)
     parser.add_argument("--dynamic-prefix", action="store_true")
     parser.add_argument("--context-policy", choices=tuple(CONTEXT_POLICIES))
+    parser.add_argument("--budget-policy", choices=tuple(BUDGETS))
     parser.add_argument("--max-output-tokens", type=int, default=2048)
     parser.add_argument("--max-seconds", type=float)
     for name in ("context_limit", "max_turns", "max_tool_calls", "max_stop_retries"):
@@ -68,11 +72,32 @@ def parse_args():
     if args.no_compact and args.context_policy not in (None, "full"):
         parser.error("--no-compact conflicts with a compact context policy")
     if args.backend == "nano-vllm":
-        if args.mock or args.base_url or args.demo or args.replay or args.list_extras:
+        if args.mock or args.base_url or args.thinking or args.demo or args.replay or args.list_extras:
             parser.error("--backend nano-vllm requires a normal local agent run")
         if not args.nano_vllm_python or not args.nano_vllm_repo:
             parser.error("nano-vllm requires --nano-vllm-python, --nano-vllm-repo and --model pointing to local paths")
     return args
+
+
+def make_model(args, stack):
+    """Only the composition root knows provider-specific constructor arguments."""
+    if args.mock:
+        return MockModel()
+    if args.backend == 'nano-vllm':
+        from nano_agent.nanovllm import NanoVLLMModel
+        model = NanoVLLMModel(args.model, args.nano_vllm_repo, args.nano_vllm_python,
+            max_output_tokens=args.max_output_tokens, max_model_len=args.nano_vllm_max_model_len,
+            gpu_memory_utilization=args.nano_vllm_memory, temperature=args.nano_vllm_temperature,
+            timeout=args.nano_vllm_timeout)
+    else:
+        deepseek = args.model.startswith('deepseek')
+        address = args.base_url or ('https://api.deepseek.com' if deepseek else None)
+        official = urlparse(address or '').hostname == 'api.deepseek.com'
+        thinking = args.thinking if args.thinking is not None else (
+            'disabled' if official else None)
+        model = OpenAIModel(args.model, address, max_output_tokens=args.max_output_tokens, thinking=thinking)
+    stack.callback(model.close)
+    return model
 
 
 def main():
@@ -90,23 +115,13 @@ def main():
         observer = ConsoleTrace() if args.trace else None
         if args.demo:
             from nano_agent.demo import run_demo
-            result = run_demo(args.demo, args.workspace, observer, args.context_policy)
+            result = run_demo(args.demo, args.workspace, observer, args.context_policy, args.budget_policy)
         else:
             settings = {name: value for name, value in vars(args).items() if name in Config.__annotations__}
             settings.update({name: not getattr(args, "no_" + name) for name in FEATURES})
             config = Config(**settings)
             with ExitStack() as stack:
-                if args.backend == "nano-vllm":
-                    from nano_agent.nanovllm import NanoVLLMModel
-                    model = stack.enter_context(NanoVLLMModel(args.model, args.nano_vllm_repo,
-                        args.nano_vllm_python, max_output_tokens=args.max_output_tokens,
-                        max_model_len=args.nano_vllm_max_model_len,
-                        gpu_memory_utilization=args.nano_vllm_memory,
-                        temperature=args.nano_vllm_temperature, timeout=args.nano_vllm_timeout))
-                else:
-                    model = MockModel() if args.mock else OpenAIModel(
-                        args.model, args.base_url, max_output_tokens=args.max_output_tokens
-                    )
+                model = make_model(args, stack)
                 bridge = stack.enter_context(MCPBridge(read_config(args.mcp_config)))
                 agent = Agent(args.workspace, model, config=config, session_path=args.resume,
                               hooks_config=read_config(args.hooks), mcp=bridge,

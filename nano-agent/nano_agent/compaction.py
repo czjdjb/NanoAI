@@ -1,6 +1,9 @@
 """Lossy reference history, lossless current instructions and complete tool groups."""
 from .protocol import ContextBudgetError
 from .session import canonical
+import copy
+import hashlib
+from uuid import uuid4
 
 
 def token_bound(messages):
@@ -72,6 +75,26 @@ def compact(session, budget, references=True):
 class FullHistory:
     """Keep every message; refuse a request that cannot fit."""
     name = "full"
+
+    def __init__(self, schemas=(), limit=24000, dynamic=False):
+        self.schemas, self.limit, self.dynamic = schemas, limit, dynamic
+        self.schema_bytes = token_bound(schemas)
+        self.tools_hash = hashlib.sha256(canonical(schemas).encode()).hexdigest()
+
+    def request(self, session, model):
+        reserve = getattr(model, 'max_output_tokens', 2048) + 512
+        self.prepare(session, self.limit - self.schema_bytes - reserve)
+        wire = copy.deepcopy(session.messages)
+        nonce = f'nonce:{uuid4().hex}\n' if self.dynamic else ''
+        wire[0]['content'] = nonce + wire[0]['content']
+        size = token_bound(wire)
+        if size + self.schema_bytes + reserve > self.limit:
+            raise ContextBudgetError('context hard limit; increase budget or split the task')
+        session.emit('model_request', step_id=session.task.model_calls + 1, message_count=len(wire),
+            context_bytes=size, prefix_nonce=nonce, tools_bytes=self.schema_bytes,
+            input_bytes=size + self.schema_bytes, max_output_tokens=getattr(model, 'max_output_tokens', None),
+            prefix_sha256=hashlib.sha256(wire[0]['content'].encode()).hexdigest(), tools_sha256=self.tools_hash)
+        return wire
 
     def prepare(self, session, budget):
         if token_bound(session.messages) > budget:

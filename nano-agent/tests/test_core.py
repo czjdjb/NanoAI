@@ -205,11 +205,13 @@ def test_static_and_dynamic_wire_prefix(tmp_path):
 def test_hard_limits_report_errors_instead_of_crashing(tmp_path):
     from nano_agent.loop import Agent, MockModel, Config
     a = Agent(tmp_path, MockModel(["x" * 100000]), config=Config(input_limit=1000))
-    result = a.run("y" * 100000)
+    with pytest.raises(ValueError, match='input limit'):
+        a.run("y" * 100000)
+    result = a.run('small complete task')
     # A visible hard-limit preview is recoverable output, not a complete answer.
     assert result["status"] == "incomplete"
     assert "TRUNCATED" in result["answer"]
-    assert len(a.session.messages[1]["content"]) < 1200
+    assert a.session.messages[1]["content"] == 'small complete task'
 
 
 def test_file_tools_edit_glob_grep_and_safe_shell(tmp_path):

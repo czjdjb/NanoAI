@@ -1,69 +1,49 @@
-# nano-wsl：WSL 运行入口
+# nano-agent：可阅读、可替换、可验证的 Harness
 
-工作区：`/home/chn/nano-wsl`。Python 包名仍为 nano_agent。
+主项目：5060-wsl 的 /home/chn/nano-wsl，Python 包 nano_agent。先看 ARCHITECTURE_PLAN.md、ARCHITECTURE.md；历史设计记录在 DESIGN.md。
 
-```bash
-cd ~/nano-wsl
-source .venv/bin/activate
-python main.py --demo repair --trace
-python main.py --demo context --trace
-python main.py --demo resume --trace
-python main.py --demo subagent --trace
-```
-
-## 测试与学习
+## 不用模型或显卡，先体验流程
 
 ```bash
-python -m pytest -v
-python evals/run_eval.py --mock
+cd /home/chn/nano-wsl
+.venv/bin/python main.py --demo repair --trace
+.venv/bin/python main.py --demo context --context-policy compact-v1 --trace
+.venv/bin/python main.py --demo context --context-policy recent-v2 --trace
+.venv/bin/python main.py --demo budget --budget-policy local-v1 --trace
+.venv/bin/python main.py --demo budget --budget-policy shared-v2 --trace
+.venv/bin/python main.py --demo resume --trace
+.venv/bin/python main.py --demo subagent --trace
 ```
 
-学习路线见 LEARNING.md，架构与接口见 DESIGN.md。Windows 原使用说明保存在 README_WINDOWS.md；当前机器请使用本页 Bash 命令。
+Demo 使用 Mock 决策、真实工具和日志，不代表模型能力或性能。每次创建独立任务目录。预算 Demo 的 task_status 保留真正任务状态，外层 status 表示预期检查是否通过。
 
-## Windows 会话路径已修复
+## 真实 DeepSeek
 
-实际运行与评测目录的89个旧会话已追加 workspace_relocated 事件；44个已有Linux会话无需修改，pytest历史夹具保留为历史。原日志字节和system前缀均未改写，备份与迁移清单见 work/workspace-relocation.json。
-
-恢复时使用该日志迁移后的实际工作区；Demo、评测工作区通常不是项目根目录：
+Key 由临时进程环境提供，不写入项目。Bash 中可隐藏输入：
 
 ```bash
-python main.py --mock --workspace '/迁移后的原工作区' --resume '/实际路径/session.jsonl'
+read -rsp 'DeepSeek API Key: ' DEEPSEEK_API_KEY; echo
+export DEEPSEEK_API_KEY
+.venv/bin/python main.py --model deepseek-flash --budget-policy shared-v2 --trace '读取 README.md 并简要说明运行流程'
+unset DEEPSEEK_API_KEY
 ```
 
-已结束会话返回保存结果，不重复调用模型；未完成会话可以继续。原运行的工具开关和可信Hook/MCP配置仍需保持匹配。旧工具参数中的 Windows 绝对路径可通过日志中明确记录的别名映射到对应 Linux 工作区，越界、内部状态和校验器写保护仍然有效。
+模型工厂自动选择官方地址和 disabled thinking。--thinking enabled 可启用服务端思考，需给足输出额度。其他 OpenAI 兼容服务提供 --base-url、--model，凭据使用 OPENAI_API_KEY，不回退发送项目的 DeepSeek Key。
 
-只读回放仍保留当时真实的历史内容，出现旧Windows路径不表示运行路径仍错误：
+## 其他能力
+
+- nano-vllm 已通过独立进程接入，参数与边界见 NANOVLLM.md；不需要 DeepSeek Key，训练优先时不要启动该 GPU 后端。
+- Skill 按需加载；Extras 的规则与模板见 EXTRAS.md，列表命令为 .venv/bin/python main.py --list-extras。
+- 只读 Subagent、MCP 共用相同协议、工具流水线和会话。
+- Windows 会话迁移已完成，路径别名与保护继续生效；一次性迁移 CLI 退役，旧实现有归档。
+
+## 恢复、回放与验证
 
 ```bash
-python main.py --replay '/实际路径/session.jsonl'
-python main.py --replay '/实际路径/session.jsonl' --step 4
+.venv/bin/python main.py --mock --workspace '/实际任务目录' --resume '/实际路径/session.jsonl'
+.venv/bin/python main.py --replay '/实际路径/session.jsonl' --step 1
+PYTHONDONTWRITEBYTECODE=1 nice -n 10 .venv/bin/python -m pytest -q
+.venv/bin/python evals/run_eval.py --mock
 ```
 
-当前虚拟环境为 .venv，完整 Windows 环境副本保存在 .venv-windows。源码和会话在WSL上完成修复；Windows原目录未改动。
-
-## nano-vllm 评估
-
-已有 nano-vllm 的离线推理和Qwen3工具调用文本生成已实测成功，详情见 NANOVLLM_ASSESSMENT.md。
-当前 nano-agent 的真实模型适配器使用 OpenAI 兼容HTTP接口；nano-vllm目前只有 Python generate()，没有对应HTTP服务，不能直接填写一个base-url接入。本次未新增服务或协议桥接。
-
-验证结果：93项测试通过，旧会话原始字节/前缀/路径别名检查通过，并实际通过CLI恢复一个旧会话。证据见 work/pathfix-summary.json、work/pathfix-pytest.log。
-
-
-## Extras 附加模块
-
-现已支持显式附加规则和提示词模板，使用说明见 EXTRAS.md。
-
-```bash
-python main.py --list-extras
-python main.py --mock --rule python --template review --trace "检查 nano_agent/session.py"
-```
-
-
-## 本地 nano-vllm 后端
-
-可用 `--backend nano-vllm` 经独立推理进程连接现有 nano-vllm，无需修改其源码或安装新依赖。使用参数与限制见 NANOVLLM.md；真实验证结果以该文档和 work/nanovllm-integration-20261210/ 为准。
-
-
-## 可替换组件
-
-当前上下文策略可用 `--context-policy compact-v1|recent-v2|full` 选择。主循环、工具流水线和规模口径见 ARCHITECTURE.md；原有压缩方法保留为默认 compact-v1。
+恢复沿用日志中的上下文和预算策略，切换策略另开会话；完成会话不重跑。可信 Hook/MCP 和工具开关仍需匹配。学习路线见 LEARNING.md。Windows 原目录没有跟随本轮修改。

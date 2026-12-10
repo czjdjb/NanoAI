@@ -15,8 +15,9 @@ class Subagent:
             readonly=True, subagents=False, skills=False, stop=False, spill=False,
             context_limit=self.parent.config.context_limit,
             context_policy=self.parent.context.name,
+            budget_policy=self.parent.budget.name,
             max_tool_calls=min(24, self.parent.config.max_tool_calls),
-            max_turns=8, input_limit=16000), session_path=False, hooks_config={})
+            max_turns=8, input_limit=16000), session_path=False, hooks_config={}, budget_parent=self.parent.budget)
         try:
             result = child.run(task)
             metrics = [{**m, "scope": "subagent"} for m in child.metrics]

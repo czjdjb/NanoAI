@@ -225,9 +225,10 @@ class Tools:
 
 class ToolExecutor:
     """One guarded pipeline, shared by every model and context policy."""
-    def __init__(self, kernel, hooks, spill, session, input_limit):
+    def __init__(self, kernel, hooks, spill, session, input_limit, checkpoint=None):
         self.kernel, self.hooks, self.spill = kernel, hooks, spill
         self.session, self.input_limit = session, input_limit
+        self.checkpoint = checkpoint or (lambda: None)
 
     def __call__(self, call, step_id):
         started = time.perf_counter()
@@ -247,6 +248,7 @@ class ToolExecutor:
                 self.session.emit("hook_deny", tool=name, reason=decision["reason"], step_id=step_id)
                 outcome = ToolResult("ERROR PreToolUse: " + decision["reason"], "denied")
             else:
+                self.checkpoint()
                 value = self.kernel.execute(name, args)
                 outcome = value if isinstance(value, ToolResult) else ToolResult(str(value))
                 output, post = self.hooks.post_result(name, args, outcome.output)
