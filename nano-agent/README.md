@@ -57,3 +57,8 @@ python main.py --replay '/实际路径/session.jsonl' --step 4
 python main.py --list-extras
 python main.py --mock --rule python --template review --trace "检查 nano_agent/session.py"
 ```
+
+
+## 本地 nano-vllm 后端
+
+可用 `--backend nano-vllm` 经独立推理进程连接现有 nano-vllm，无需修改其源码或安装新依赖。使用参数与限制见 NANOVLLM.md；真实验证结果以该文档和 work/nanovllm-integration-20261210/ 为准。

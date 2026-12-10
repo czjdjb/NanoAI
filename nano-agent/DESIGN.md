@@ -172,3 +172,8 @@ session_start本身残缺也先分隔保留碎片再创建新事件。MCP启动�
 ## Extras 附加模块（2026-12-02）
 
 extras.py 负责项目内规则和命名模板；无新增依赖，不扩展工具权限或Schema。显式规则排序后仅在新会话前缀中冻结，名称/路径/内容hash记录在session_start；模板只替换{{task}}，展开结果与资源信息共同写入turn_start，避免恢复时读取新版资源。默认无资源IO和前缀变化。支持独立列表命令，详见EXTRAS.md。
+
+
+## nano-vllm 适配（2026-12-10）
+
+新增 Agent 侧 JSONL 子进程后端，隔离 Python 3.14/3.12。只调用现有聊天模板、LLM.generate 与 SamplingParams；不改 nano-vllm。严格校验完整工具批次和 EOS；保留原工具执行与持久化边界。非流式 TTFT/cache 标为 null，token 数来自 tokenizer；每请求先检查真实模型长度，关闭时回收所属进程。默认后端保持 OpenAI 兼容接口。

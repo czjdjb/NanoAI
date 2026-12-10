@@ -1,5 +1,6 @@
 """Run an agent, a reproducible Mock demo, or an entirely read-only log replay."""
 import argparse
+from contextlib import ExitStack
 import json
 from pathlib import Path
 import sys
@@ -18,6 +19,13 @@ def parse_args():
     parser.add_argument("prompt", nargs="?")
     parser.add_argument("--workspace", type=Path, default=Path.cwd())
     parser.add_argument("--mock", action="store_true")
+    parser.add_argument("--backend", choices=("openai", "nano-vllm"), default="openai")
+    parser.add_argument("--nano-vllm-python", type=Path, help="Python executable in nano-vllm's existing environment")
+    parser.add_argument("--nano-vllm-repo", type=Path, help="existing nano-vllm source directory (read only)")
+    parser.add_argument("--nano-vllm-max-model-len", type=int, default=4096)
+    parser.add_argument("--nano-vllm-memory", type=float, default=0.35)
+    parser.add_argument("--nano-vllm-temperature", type=float, default=0.1)
+    parser.add_argument("--nano-vllm-timeout", type=float, default=120)
     parser.add_argument("--base-url")
     parser.add_argument("--model", default="deepseek-chat")
     mode = parser.add_mutually_exclusive_group()
@@ -55,6 +63,11 @@ def parse_args():
         parser.error("rules are frozen on resume; omit --rule")
     if args.max_output_tokens <= 0:
         parser.error("--max-output-tokens must be positive")
+    if args.backend == "nano-vllm":
+        if args.mock or args.base_url or args.demo or args.replay or args.list_extras:
+            parser.error("--backend nano-vllm requires a normal local agent run")
+        if not args.nano_vllm_python or not args.nano_vllm_repo:
+            parser.error("nano-vllm requires --nano-vllm-python, --nano-vllm-repo and --model pointing to local paths")
     return args
 
 
@@ -83,10 +96,19 @@ def main():
                 max_stop_retries=args.max_stop_retries,
                 max_tool_calls=args.max_tool_calls, max_seconds=args.max_seconds,
             )
-            model = MockModel() if args.mock else OpenAIModel(
-                args.model, args.base_url, max_output_tokens=args.max_output_tokens
-            )
-            with MCPBridge(read_config(args.mcp_config)) as bridge:
+            with ExitStack() as stack:
+                if args.backend == "nano-vllm":
+                    from nano_agent.nanovllm import NanoVLLMModel
+                    model = stack.enter_context(NanoVLLMModel(args.model, args.nano_vllm_repo,
+                        args.nano_vllm_python, max_output_tokens=args.max_output_tokens,
+                        max_model_len=args.nano_vllm_max_model_len,
+                        gpu_memory_utilization=args.nano_vllm_memory,
+                        temperature=args.nano_vllm_temperature, timeout=args.nano_vllm_timeout))
+                else:
+                    model = MockModel() if args.mock else OpenAIModel(
+                        args.model, args.base_url, max_output_tokens=args.max_output_tokens
+                    )
+                bridge = stack.enter_context(MCPBridge(read_config(args.mcp_config)))
                 agent = Agent(args.workspace, model, config=config, session_path=args.resume,
                               hooks_config=read_config(args.hooks), mcp=bridge,
                               hooks_path=args.hooks, observer=observer, extra_rules=args.rule)
