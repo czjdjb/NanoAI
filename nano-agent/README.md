@@ -62,3 +62,8 @@ python main.py --mock --rule python --template review --trace "检查 nano_agent
 ## 本地 nano-vllm 后端
 
 可用 `--backend nano-vllm` 经独立推理进程连接现有 nano-vllm，无需修改其源码或安装新依赖。使用参数与限制见 NANOVLLM.md；真实验证结果以该文档和 work/nanovllm-integration-20261210/ 为准。
+
+
+## 可替换组件
+
+当前上下文策略可用 `--context-policy compact-v1|recent-v2|full` 选择。主循环、工具流水线和规模口径见 ARCHITECTURE.md；原有压缩方法保留为默认 compact-v1。

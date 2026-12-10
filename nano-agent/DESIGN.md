@@ -177,3 +177,12 @@ extras.py 负责项目内规则和命名模板；无新增依赖，不扩展工�
 ## nano-vllm 适配（2026-12-10）
 
 新增 Agent 侧 JSONL 子进程后端，隔离 Python 3.14/3.12。只调用现有聊天模板、LLM.generate 与 SamplingParams；不改 nano-vllm。严格校验完整工具批次和 EOS；保留原工具执行与持久化边界。非流式 TTFT/cache 标为 null，token 数来自 tokenizer；每请求先检查真实模型长度，关闭时回收所属进程。默认后端保持 OpenAI 兼容接口。
+
+
+## 2026-12-10 nano-agent 组件重构（当前补充依据）
+
+只重构 nano-agent，nano-vllm 仅只读比较，不启动 GPU 验证，实验四训练优先。Agent 负责编排；ToolExecutor 统一执行工具；Tools 的同名方法统一注册分派；ContextPolicy 用 FullHistory、CompactHistory、RecentHistory 实现同一接口。默认保留原压缩方法；新策略省去历史预览，不声称更优。Session 保存并冻结上下文策略，原日志兼容；Subagent 继承所选策略。
+
+消除 Tools.call/execute 的分支重复、恢复时输入与 Stop 消息的重复补齐，以及同步子进程每请求一回复场景中的常驻生产队列。SSE 测试共用服务器 fixture，原有断言保留。详见 ARCHITECTURE.md。
+
+代码规模按 AST/tokenize 排除注释、说明性字符串与空行；完整运行实现含所有可选组件、后端、Demo 与 Hook，测试评测单列。参照 nano-vllm 主包/入口及自有扩展 1945 行，运行代码上限为 2334 行。保留原有测试，不为行数删除有效验证。

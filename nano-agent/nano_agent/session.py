@@ -71,7 +71,7 @@ class TaskState:
 
 
 class Session:
-    def __init__(self, path, prefix, schemas, root, observer=None, resources=None):
+    def __init__(self, path, prefix, schemas, root, observer=None, resources=None, components=None):
         self.path = Path(path) if path else None
         self.root = Path(root).resolve()
         self.events, self.messages = [], []
@@ -92,7 +92,8 @@ class Session:
                 with self.path.open("ab") as stream:
                     stream.write(b"\n")
         if not self.events:
-            self.emit("session_start", prefix=prefix, schemas=schemas, root=str(self.root), resources=resources or [])
+            self.emit("session_start", prefix=prefix, schemas=schemas, root=str(self.root),
+                      resources=resources or [], components=components or {})
         self.meta = copy.deepcopy(self.events[0]["data"])
         for event in self.events:
             if event["type"] == "workspace_relocated":
@@ -167,25 +168,18 @@ class Session:
         # Old writers used two records for task input. Repair the gap append-only.
         active = self.active_events
         turn = next((e for e in active if e["type"] == "turn_start"), None)
-        if turn and not turn["data"].get("projects_user"):
-            prompt = turn["data"]["prompt"]
-            has_input = any(e["type"] == "message" and e["data"]["message"] ==
-                            {"role": "user", "content": prompt} for e in active)
-            if not has_input:
-                self.add({"role": "user", "content": prompt})
-                self.emit("recovery", reason="reconstructed legacy turn input")
         block = next((e for e in reversed(active) if e["type"] == "hook_block"), None)
-        if block and not block["data"].get("projects_message"):
-            notice = "Stop Hook BLOCK: " + block["data"]["reason"]
-            delivered = any(
-                e["seq"] > block["seq"] and (
-                    e["type"] == "compact" or
-                    (e["type"] == "message" and e["data"]["message"] == {"role": "user", "content": notice})
-                ) for e in active
-            )
+        for event, flag in ((turn, "projects_user"), (block, "projects_message")):
+            if event is None or event["data"].get(flag):
+                continue
+            message = project_message([], {**event, "data": {**event["data"], flag: True}})[0]
+            delivered = any(e["seq"] > event["seq"] and (
+                (event is block and e["type"] == "compact") or
+                (e["type"] == "message" and e["data"]["message"] == message)
+            ) for e in active)
             if not delivered:
-                self.add({"role": "user", "content": notice})
-                self.emit("recovery", reason="reconstructed legacy Stop feedback")
+                self.add(message)
+                self.emit("recovery", reason=f"reconstructed legacy {event['type']}")
         pending = {}
         for message in self.messages:
             for call in message.get("tool_calls", []):

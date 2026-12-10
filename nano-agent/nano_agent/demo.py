@@ -64,7 +64,7 @@ print(json.dumps(decision))
     }
 
 
-def context(root, observer):
+def context(root, observer, context_policy=None):
     (root / "research.txt").write_text("".join(f"row {i:04d}: " + "x" * 140 + "\n" for i in range(320)), encoding="utf-8")
 
     def read_spill(messages, tools):
@@ -77,7 +77,7 @@ def context(root, observer):
     script = [call("read_file", path="research.txt", start=i, end=i + 79) for i in (1, 41, 81, 121, 161, 201)]
     model = MockModel([*script, read_spill, "Inspected large outputs through Spill and preserved the task through compaction."])
     result, agent = _run(root, model, "Inspect research.txt; keep FINAL_REQUIREMENT in scope.", observer,
-                         config=Config(context_limit=8000, max_turns=16))
+                         config=Config(context_limit=8000, max_turns=16, context_policy=context_policy))
     spills = [e for e in agent.session.events if e["type"] == "spill"]
     return result, {
         "spill_created_real_files": bool(spills) and all((root/e["data"]["path"]).exists() for e in spills),
@@ -125,13 +125,15 @@ def subagent(root, observer):
     }
 
 
-def run_demo(name, workspace, observer=None):
+def run_demo(name, workspace, observer=None, context_policy=None):
     if name not in NAMES:
         raise ValueError("unknown demo")
     root = Path(workspace).resolve() / ".nano_agent/demos" / f"{name}-{uuid4().hex}"
     root.mkdir(parents=True, exist_ok=False)
     runners = {"repair": repair, "context": context, "resume": resume, "subagent": subagent}
-    result, checks = runners[name](root, observer)
+    if context_policy and name != "context":
+        raise ValueError("--context-policy with --demo is supported by the context comparison demo")
+    result, checks = runners[name](root, observer, context_policy) if name == "context" else runners[name](root, observer)
     result.update(demo=name, workspace=str(root), checks=checks, mock=True,
                   metrics_note="Scripted behavior; tokens estimated; TTFT is local replay time; cache N/A.")
     if result["status"] != "success" or not all(checks.values()):

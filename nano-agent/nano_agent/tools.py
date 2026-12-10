@@ -5,8 +5,11 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import json
+import time
 from pathlib import Path
 from .protocol import ToolResult
+from .spill import bounded
 
 S = {"type": "string"}
 I = {"type": "integer"}
@@ -87,13 +90,17 @@ class Tools:
                                 lambda name=name, **args: self.execute(name, args), required=required)
 
     def execute(self, name, args):
-        """Typed internal boundary; call() remains a string-compatible public helper."""
         self.validate(name, args)
-        if name == "run_shell":
-            return self._run_shell(args["command"])
-        return ToolResult(self.call(name, args))
+        if name not in SPECS:
+            raise ValueError(f"unknown tool {name}")
+        result = getattr(self, name)(**args)
+        return result if isinstance(result, ToolResult) else ToolResult(result)
 
-    def _run_shell(self, command):
+    def call(self, name, args):
+        """Legacy string interface shares the same dispatch and validation."""
+        return self.execute(name, args).output
+
+    def run_shell(self, command):
         argv = shlex.split(command)
         if argv[0] == "echo":
             return ToolResult(" ".join(argv[1:]), exit_code=0)
@@ -169,56 +176,93 @@ class Tools:
                     used += len(value)
         return "".join(result)
 
-    def call(self, name, args):
-        self.validate(name, args)
-        if name == "read_file":
-            return self.read_file(**args)
-        if name in {"write_file", "edit_file"}:
-            path = self.path(args["path"], write=True)
-            if name == "write_file":
-                text = args["content"]
+    def write_file(self, path, content):
+        path = self.path(path, write=True)
+        if len(content) > 1_000_000:
+            raise ValueError("write exceeds hard limit")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8", newline="")
+        return f"wrote {path.relative_to(self.root).as_posix()} ({len(content)} chars)"
+
+    def edit_file(self, path, old, new):
+        path = self.path(path, write=True)
+        if path.stat().st_size > 1_000_000:
+            raise ValueError("file too large for edit_file")
+        text = path.read_text(encoding="utf-8")
+        if not old or text.count(old) != 1:
+            raise ValueError("old text must match exactly once")
+        return self.write_file(str(path), text.replace(old, new, 1))
+
+    def glob(self, pattern):
+        matches = []
+        pattern = self.path(pattern).relative_to(self.root).as_posix()
+        for path in self.root.glob(pattern):
+            try:
+                matches.append(self.path(str(path)).relative_to(self.root).as_posix())
+            except ValueError:
+                continue
+            if len(matches) == 256:
+                break
+        return "\n".join(sorted(matches))
+
+    def grep(self, pattern, path="."):
+        regex, base, found = re.compile(pattern), self.path(path), []
+        for candidate in ([base] if base.is_file() else base.rglob("*")):
+            if not candidate.is_file() or candidate.stat().st_size > 1_000_000:
+                continue
+            try:
+                candidate = self.path(str(candidate))
+                with candidate.open(encoding="utf-8", errors="replace") as stream:
+                    for number, line in enumerate(stream, 1):
+                        if regex.search(line):
+                            found.append(f"{candidate.relative_to(self.root).as_posix()}:{number}:{line[:500].rstrip()}")
+                        if len(found) == 256:
+                            return "\n".join(found)
+            except (ValueError, OSError):
+                continue
+        return "\n".join(found)
+
+
+class ToolExecutor:
+    """One guarded pipeline, shared by every model and context policy."""
+    def __init__(self, kernel, hooks, spill, session, input_limit):
+        self.kernel, self.hooks, self.spill = kernel, hooks, spill
+        self.session, self.input_limit = session, input_limit
+
+    def __call__(self, call, step_id):
+        started = time.perf_counter()
+        name, raw = call["function"]["name"], call["function"]["arguments"]
+        self.session.emit("tool_call", id=call["id"], tool=name, step_id=step_id,
+                          arguments=bounded(raw, self.input_limit))
+        try:
+            if len(raw) > self.input_limit:
+                raise ValueError("tool arguments exceed hard limit; split the operation")
+            args = json.loads(raw)
+            if not isinstance(args, dict):
+                raise ValueError("tool arguments must be an object")
+            decision = self.hooks.pre(name, args)
+            self.session.emit("hook_pre", tool=name, decision=decision["decision"],
+                              reason=decision.get("reason", ""), step_id=step_id)
+            if decision["decision"] != "allow":
+                self.session.emit("hook_deny", tool=name, reason=decision["reason"], step_id=step_id)
+                outcome = ToolResult("ERROR PreToolUse: " + decision["reason"], "denied")
             else:
-                if path.stat().st_size > 1_000_000:
-                    raise ValueError("file too large for edit_file")
-                text = path.read_text(encoding="utf-8")
-                if not args["old"] or text.count(args["old"]) != 1:
-                    raise ValueError("old text must match exactly once")
-                text = text.replace(args["old"], args["new"], 1)
-            if len(text) > 1_000_000:
-                raise ValueError("write exceeds hard limit")
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text, encoding="utf-8", newline="")
-            return f"wrote {path.relative_to(self.root).as_posix()} ({len(text)} chars)"
-        if name == "glob":
-            matches = []
-            pattern = self.path(args["pattern"]).relative_to(self.root).as_posix()
-            for path in self.root.glob(pattern):
-                try:
-                    self.path(str(path))
-                    matches.append(path.relative_to(self.root).as_posix())
-                except ValueError:
-                    continue
-                if len(matches) >= 256:
-                    break
-            return "\n".join(sorted(matches))
-        if name == "grep":
-            regex = re.compile(args["pattern"])
-            base = self.path(args.get("path", "."))
-            found = []
-            for path in ([base] if base.is_file() else base.rglob("*")):
-                if not path.is_file() or path.stat().st_size > 1_000_000:
-                    continue
-                try:
-                    path = self.path(str(path))
-                    with path.open(encoding="utf-8", errors="replace") as stream:
-                        for n, line in enumerate(stream, 1):
-                            if regex.search(line):
-                                found.append(f"{path.relative_to(self.root).as_posix()}:{n}:{line[:500].rstrip()}")
-                            if len(found) >= 256:
-                                return "\n".join(found)
-                except (ValueError, OSError):
-                    continue
-            return "\n".join(found)
-        if name == "run_shell":
-            return self._run_shell(args["command"]).output
-        raise ValueError(f"unknown tool {name}")
+                value = self.kernel.execute(name, args)
+                outcome = value if isinstance(value, ToolResult) else ToolResult(str(value))
+                output, post = self.hooks.post_result(name, args, outcome.output)
+                outcome.output = output
+                if post["decision"] != "allow":
+                    outcome.status = "error"
+                self.session.emit("hook_post", tool=name, chars=len(output),
+                                  decision=post["decision"], step_id=step_id)
+        except Exception as exc:
+            outcome = ToolResult(f"ERROR {type(exc).__name__}: {exc}", "error")
+        output = self.spill.process(outcome.output) if self.spill else bounded(
+            outcome.output, self.input_limit
+        )
+        # One durable result is also the model-facing message. No second-write gap.
+        self.session.emit("tool_result", id=call["id"], tool=name, result=output,
+                          status=outcome.status, exit_code=outcome.exit_code,
+                          duration_ms=(time.perf_counter() - started) * 1000,
+                          step_id=step_id, projects_message=True)
+

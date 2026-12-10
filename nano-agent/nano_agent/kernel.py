@@ -11,11 +11,7 @@ class Kernel:
         self.plugins = set()
 
     def install(self, name, setup):
-        """setup(kernel) registers owner=name resources and returns optional cleanup.
-
-        Failed setup cannot leave a half-installed registry behind. The plugin
-        must register its cleanup as soon as it acquires an external resource.
-        """
+        """Mount owned resources; unwind failed setup and run optional cleanup."""
         if name in self.plugins:
             raise ValueError(f"plugin already installed: {name}")
         try:
@@ -33,21 +29,13 @@ class Kernel:
     ):
         if name in self.tools:
             raise ValueError(f"duplicate tool: {name}")
-        if parameters is None:
-            parameters = {
-                "type": "object",
-                "properties": properties,
-                "required": required or [],
-                "additionalProperties": False,
-            }
-        schema = {
-            "type": "function",
-            "function": {
-                "name": name,
-                "description": description,
-                "parameters": parameters,
-            },
+        parameters = parameters if parameters is not None else {
+            "type": "object", "properties": properties,
+            "required": required or [], "additionalProperties": False,
         }
+        schema = {"type": "function", "function": {
+            "name": name, "description": description, "parameters": parameters,
+        }}
         self.tools[name] = (schema, handler, owner)
 
     def use(self, owner, middleware):

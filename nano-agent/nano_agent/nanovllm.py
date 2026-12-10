@@ -3,11 +3,11 @@ import json
 import math
 import os
 from pathlib import Path
-import queue
+from concurrent.futures import ThreadPoolExecutor
 import signal
 import subprocess
 import tempfile
-import threading
+from threading import RLock
 import time
 from uuid import uuid4
 
@@ -40,37 +40,27 @@ class NanoVLLMModel:
         self.gpu_memory_utilization, self.temperature, self.timeout = gpu_memory_utilization, temperature, timeout
         self.process = None
         self.closed = False
-        self._lock = threading.RLock()
-        self._responses = queue.Queue(maxsize=2)
+        self._lock = RLock()
+        self._reader = ThreadPoolExecutor(max_workers=1, thread_name_prefix="nano-vllm-protocol")
         self._stderr = None
-        self._reader = None
 
     def fork(self):
         return self  # Stateless messages, serialized access, one shared GPU engine.
 
-    def _read(self):
-        try:
-            while True:
-                raw = self.process.stdout.readline(MAX_FRAME + 1)
-                if not raw:
-                    raise RuntimeError("nano-vllm worker exited; inspect engine diagnostics")
-                if len(raw) > MAX_FRAME or not raw.endswith(b"\n"):
-                    raise ValueError("invalid worker frame size")
-                value = strict_json(raw)
-                if not isinstance(value, dict):
-                    raise ValueError("worker response must be an object")
-                self._responses.put(value)
-        except Exception as exc:
-            self._responses.put(exc)
-
     def _receive(self):
+        future = self._reader.submit(self.process.stdout.readline, MAX_FRAME + 1)
         try:
-            result = self._responses.get(timeout=self.timeout)
-        except queue.Empty:
+            raw = future.result(timeout=self.timeout)
+        except TimeoutError:
             raise TimeoutError(f"nano-vllm worker exceeded {self.timeout}s") from None
-        if isinstance(result, Exception):
-            raise result
-        return result
+        if not raw:
+            raise RuntimeError("nano-vllm worker exited; inspect engine diagnostics")
+        if len(raw) > MAX_FRAME or not raw.endswith(b"\n"):
+            raise ValueError("invalid worker frame size")
+        value = strict_json(raw)
+        if not isinstance(value, dict):
+            raise ValueError("worker response must be an object")
+        return value
 
     def _start(self):
         if self.closed:
@@ -86,8 +76,6 @@ class NanoVLLMModel:
         self._stderr = tempfile.TemporaryFile()
         self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=self._stderr, cwd=WORKER.parent.parent, env=env, start_new_session=os.name == "posix")
-        self._reader = threading.Thread(target=self._read, name="nano-vllm-protocol", daemon=True)
-        self._reader.start()
         ready = self._receive()
         if ready.get("type") != "ready" or ready.get("v") != 1:
             raise RuntimeError("nano-vllm startup failed: " + str(ready)[:2000])
@@ -155,10 +143,11 @@ class NanoVLLMModel:
                         else:
                             process.kill()
                         process.wait(timeout=3)
-                if self._reader:
-                    self._reader.join(timeout=1)
+                self._reader.shutdown(wait=True, cancel_futures=True)
                 process.stdin.close()
                 process.stdout.close()
+            else:
+                self._reader.shutdown(wait=True, cancel_futures=True)
             self._diagnostic_tail = self._diagnostics()
             if self._stderr is not None:
                 self._stderr.close()

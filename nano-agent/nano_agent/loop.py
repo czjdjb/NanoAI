@@ -2,21 +2,20 @@
 import copy
 from dataclasses import dataclass
 import hashlib
-import json
 import math
 from pathlib import Path
 import time
 from uuid import uuid4
-from .compaction import compact, token_bound
+from .compaction import CONTEXT_POLICIES, token_bound
 from .extras import Extras
 from .hooks import Hooks
 from .kernel import Kernel
 from .models import MockModel, OpenAIModel  # Backward-compatible imports.
-from .protocol import ContextBudgetError, ToolResult, normalize_response
+from .protocol import ContextBudgetError, normalize_response
 from .session import Session, canonical
 from .skills import Skills
 from .spill import Spill, bounded
-from .tools import Tools
+from .tools import Tools, ToolExecutor
 
 
 @dataclass
@@ -34,8 +33,11 @@ class Config:
     max_stop_retries: int = 2
     max_tool_calls: int = 64
     max_seconds: float | None = None
+    context_policy: str | None = None
 
     def __post_init__(self):
+        if self.context_policy is not None and self.context_policy not in CONTEXT_POLICIES:
+            raise ValueError("unknown context policy")
         for name in ("context_limit", "input_limit", "max_turns", "max_tool_calls"):
             value = getattr(self, name)
             if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
@@ -83,51 +85,22 @@ class Agent:
         path = None if session_path is False else (
             session_path or self.root / ".nano_agent/sessions" / uuid4().hex / "session.jsonl"
         )
-        self.session = Session(path, self.prefix, self.schemas, self.root, observer=observer, resources=resources)
+        policy = self.config.context_policy or ("compact-v1" if self.config.compact else "full")
+        self.session = Session(path, self.prefix, self.schemas, self.root, observer=observer,
+                               resources=resources, components={"context": policy})
+        saved_policy = self.session.meta.get("components", {}).get("context", policy)
+        if (self.config.context_policy or not self.config.compact) and saved_policy != policy:
+            raise ValueError("context policy is frozen on resume; start a new session to switch")
+        self.context = CONTEXT_POLICIES[saved_policy]()
         aliases = self.session.meta.get("path_aliases", {})
         self.tools.path_aliases = dict(aliases)
         self.hooks.path_aliases = dict(aliases)
         self.prefix = self.session.messages[0]["content"]
         self.spill = Spill(self.root, self.session)
+        self.executor = ToolExecutor(self.kernel, self.hooks,
+            self.spill if self.config.spill else None, self.session, self.config.input_limit)
         self.session.recover_pending()
         self._started = time.perf_counter()
-
-    def _execute(self, call, step_id):
-        started = time.perf_counter()
-        name, raw = call["function"]["name"], call["function"]["arguments"]
-        self.session.emit("tool_call", id=call["id"], tool=name, step_id=step_id,
-                          arguments=bounded(raw, self.config.input_limit))
-        try:
-            if len(raw) > self.config.input_limit:
-                raise ValueError("tool arguments exceed hard limit; split the operation")
-            args = json.loads(raw)
-            if not isinstance(args, dict):
-                raise ValueError("tool arguments must be an object")
-            decision = self.hooks.pre(name, args)
-            self.session.emit("hook_pre", tool=name, decision=decision["decision"],
-                              reason=decision.get("reason", ""), step_id=step_id)
-            if decision["decision"] != "allow":
-                self.session.emit("hook_deny", tool=name, reason=decision["reason"], step_id=step_id)
-                outcome = ToolResult("ERROR PreToolUse: " + decision["reason"], "denied")
-            else:
-                value = self.kernel.execute(name, args)
-                outcome = value if isinstance(value, ToolResult) else ToolResult(str(value))
-                output, post = self.hooks.post_result(name, args, outcome.output)
-                outcome.output = output
-                if post["decision"] != "allow":
-                    outcome.status = "error"
-                self.session.emit("hook_post", tool=name, chars=len(output),
-                                  decision=post["decision"], step_id=step_id)
-        except Exception as exc:
-            outcome = ToolResult(f"ERROR {type(exc).__name__}: {exc}", "error")
-        output = self.spill.process(outcome.output) if self.config.spill else bounded(
-            outcome.output, self.config.input_limit
-        )
-        # One durable result is also the model-facing message. No second-write gap.
-        self.session.emit("tool_result", id=call["id"], tool=name, result=output,
-                          status=outcome.status, exit_code=outcome.exit_code,
-                          duration_ms=(time.perf_counter() - started) * 1000,
-                          step_id=step_id, projects_message=True)
 
     def _finish(self, status, answer):
         elapsed = (time.perf_counter() - self._started) * 1000
@@ -207,8 +180,7 @@ class Agent:
                     return self._finish("time_limit", "ERROR: cooperative time budget exhausted")
                 reserve = getattr(self.model, "max_output_tokens", 2048) + 512
                 budget = self.config.context_limit - self.schema_bytes - reserve
-                if self.config.compact:
-                    compact(self.session, budget)
+                self.context.prepare(self.session, budget)
                 wire = copy.deepcopy(self.session.messages)
                 nonce = f"nonce:{uuid4().hex}\n" if self.config.dynamic_prefix else ""
                 wire[0]["content"] = nonce + wire[0]["content"]
@@ -260,7 +232,7 @@ class Agent:
                             # Pair remaining calls, without starting more side effects.
                             self.session.recover_pending()
                             return self._finish("time_limit", "ERROR: time budget exhausted between tools")
-                        self._execute(call, step_id)
+                        self.executor(call, step_id)
                     continue
                 decision = self.hooks.stop(content) if self.config.stop else {"decision": "allow", "reason": "disabled"}
                 self.session.emit("hook_stop", decision=decision["decision"],

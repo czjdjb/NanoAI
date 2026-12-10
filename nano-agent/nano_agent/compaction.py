@@ -8,13 +8,6 @@ def token_bound(messages):
     return len(canonical(messages).encode("utf-8"))
 
 
-def _current_task(session, body):
-    turn = next((e for e in reversed(session.events) if e["type"] == "turn_start"), None)
-    if turn:
-        return turn["data"]["prompt"], turn["seq"]
-    return next((m.get("content", "") for m in body if m["role"] == "user"), ""), 0
-
-
 def _latest_group(body, task):
     """Never retain a tool result without its entire originating call batch."""
     anchor = next((i for i in range(len(body) - 1, -1, -1)
@@ -31,14 +24,15 @@ def _latest_group(body, task):
     return group if calls == results else []
 
 
-def compact(session, budget):
+def compact(session, budget, references=True):
     before = token_bound(session.messages)
     if before <= budget:
         return False
     prefix, body = session.messages[0], session.messages[1:]
-    task, turn_seq = _current_task(session, body)
-    block = next((e["data"]["reason"] for e in reversed(session.events)
-                  if e["type"] == "hook_block" and e["seq"] > turn_seq), "")
+    state = session.task
+    task = state.prompt if state else next((m.get("content", "") for m in body if m["role"] == "user"), "")
+    block = state.last_validation if state else next(
+        (e["data"]["reason"] for e in reversed(session.events) if e["type"] == "hook_block"), "")
     request = {"role": "user", "content": task}
     validation = [{"role": "user", "content": "Stop Hook BLOCK: " + block}] if block else []
     mandatory = [request, *validation]
@@ -53,7 +47,7 @@ def compact(session, budget):
         replacement = mandatory
         tail = []
     facts = []
-    for message in body:
+    for message in body if references else []:
         if message.get("tool_calls"):
             facts.extend({"tool": c["function"]["name"],
                           "arguments_preview": c["function"]["arguments"][:160]}
@@ -73,3 +67,31 @@ def compact(session, budget):
     session.emit("compact", before=before, after=token_bound([prefix, *replacement]),
                  messages=replacement, task_preserved=True)
     return True
+
+
+class FullHistory:
+    """Keep every message; refuse a request that cannot fit."""
+    name = "full"
+
+    def prepare(self, session, budget):
+        if token_bound(session.messages) > budget:
+            raise ContextBudgetError("context hard limit; choose a compact policy or increase budget")
+
+
+class CompactHistory(FullHistory):
+    """Original v1: current task, complete recent transaction, reference previews."""
+    name = "compact-v1"
+    references = True
+
+    def prepare(self, session, budget):
+        compact(session, budget, references=self.references)
+        super().prepare(session, budget)
+
+
+class RecentHistory(CompactHistory):
+    """Alternative v2: current task and recent transaction, without old previews."""
+    name = "recent-v2"
+    references = False
+
+
+CONTEXT_POLICIES = {policy.name: policy for policy in (FullHistory, CompactHistory, RecentHistory)}

@@ -8,6 +8,9 @@ from nano_agent.extras import Extras
 from nano_agent.loop import Agent, Config, MockModel, OpenAIModel
 from nano_agent.mcp_bridge import MCPBridge
 from nano_agent.trace import ConsoleTrace, inspect_request, replay
+from nano_agent.compaction import CONTEXT_POLICIES
+
+FEATURES = ("stop", "subagents", "spill", "compact", "skills")
 
 
 def read_config(path):
@@ -40,13 +43,12 @@ def parse_args():
     parser.add_argument("--mcp-config", type=Path)
     parser.add_argument("--hooks", type=Path)
     parser.add_argument("--dynamic-prefix", action="store_true")
-    parser.add_argument("--context-limit", type=int, default=24000)
+    parser.add_argument("--context-policy", choices=tuple(CONTEXT_POLICIES))
     parser.add_argument("--max-output-tokens", type=int, default=2048)
-    parser.add_argument("--max-turns", type=int, default=24)
-    parser.add_argument("--max-tool-calls", type=int, default=64)
     parser.add_argument("--max-seconds", type=float)
-    parser.add_argument("--max-stop-retries", type=int, default=2)
-    for name in ("stop", "subagents", "spill", "compact", "skills"):
+    for name in ("context_limit", "max_turns", "max_tool_calls", "max_stop_retries"):
+        parser.add_argument("--" + name.replace("_", "-"), type=int, default=getattr(Config, name))
+    for name in FEATURES:
         parser.add_argument("--no-" + name, action="store_true")
     args = parser.parse_args()
     if args.prompt is None and not any((args.resume, args.replay, args.demo, args.list_extras)):
@@ -63,6 +65,8 @@ def parse_args():
         parser.error("rules are frozen on resume; omit --rule")
     if args.max_output_tokens <= 0:
         parser.error("--max-output-tokens must be positive")
+    if args.no_compact and args.context_policy not in (None, "full"):
+        parser.error("--no-compact conflicts with a compact context policy")
     if args.backend == "nano-vllm":
         if args.mock or args.base_url or args.demo or args.replay or args.list_extras:
             parser.error("--backend nano-vllm requires a normal local agent run")
@@ -86,16 +90,11 @@ def main():
         observer = ConsoleTrace() if args.trace else None
         if args.demo:
             from nano_agent.demo import run_demo
-            result = run_demo(args.demo, args.workspace, observer)
+            result = run_demo(args.demo, args.workspace, observer, args.context_policy)
         else:
-            config = Config(
-                stop=not args.no_stop, subagents=not args.no_subagents,
-                spill=not args.no_spill, compact=not args.no_compact,
-                skills=not args.no_skills, dynamic_prefix=args.dynamic_prefix,
-                context_limit=args.context_limit, max_turns=args.max_turns,
-                max_stop_retries=args.max_stop_retries,
-                max_tool_calls=args.max_tool_calls, max_seconds=args.max_seconds,
-            )
+            settings = {name: value for name, value in vars(args).items() if name in Config.__annotations__}
+            settings.update({name: not getattr(args, "no_" + name) for name in FEATURES})
+            config = Config(**settings)
             with ExitStack() as stack:
                 if args.backend == "nano-vllm":
                     from nano_agent.nanovllm import NanoVLLMModel

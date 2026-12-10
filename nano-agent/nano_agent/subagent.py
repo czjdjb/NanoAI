@@ -14,6 +14,7 @@ class Subagent:
         child = Agent(self.parent.root, self.parent.model.fork(), config=Config(
             readonly=True, subagents=False, skills=False, stop=False, spill=False,
             context_limit=self.parent.config.context_limit,
+            context_policy=self.parent.context.name,
             max_tool_calls=min(24, self.parent.config.max_tool_calls),
             max_turns=8, input_limit=16000), session_path=False, hooks_config={})
         try:
