@@ -41,3 +41,13 @@ cd /home/chn/nano-wsl
 - 这不是操作系统级工具沙盒，原有工作区和 Hook 保护继续生效。
 
 验证证据保存在 `work/nanovllm-integration-20261210/`。适配前后会比较 nano-vllm 仓库的非缓存文件内容 hash，确认用户原有源码和笔记未被修改。
+
+## 2026-12-10 实测结果
+
+- 完整回归：117 项测试通过，9.75 秒；其中新增后端测试 15 项，覆盖实际子进程通信、原生输出隔离、超时回收、上下文拒绝、截断不执行工具和 CLI 兼容。
+- 真实模型：原有 Qwen3-0.6B，未使用 Mock。把 settings.txt 中的 color=red 改为 color=blue，保留 retries=1。
+- 完整闭环：read_file → edit_file → 尝试结束 → Stop 因缺少修改后回读而 block → read_file → Stop allow。
+- 5 次模型调用、3 次工具调用、1 次 Stop 拦截；7 项验收检查全部通过。单次任务含推理初始化约 13.35 秒，不作为吞吐或 TTFT 基准。
+- 6,845 个 nano-vllm 非缓存文件前后 hash 一致。原目录没有修改，不安装或升级其依赖。
+- 小模型能力边界：先前 Python 修复样例生成了错误缩进，未通过 Stop；JSON 文件编辑样例生成了非法转义，适配器拒绝执行。另一个文本样例完成内容修改却未按要求回读；加强独立验收器后，模型根据 Stop 反馈补做并通过。这些原始记录均保留，不表示任意代码任务都能成功。
+- 成功样例：`checked-acceptance.json`、`checked-cli.trace.txt`；失败样例：`acceptance.json`、`settings-acceptance.json`；回归日志：`pytest.log`。
