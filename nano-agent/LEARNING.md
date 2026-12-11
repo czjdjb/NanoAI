@@ -6,12 +6,13 @@
 
 ## 从修复加法函数开始
 
-PowerShell：
+5060-wsl 的 Bash（使用 Conda 环境）：
 
-```powershell
-Set-Location D:\nano-agent
-$env:PYTHONDONTWRITEBYTECODE = '1'
-& .\.venv\Scripts\python.exe main.py --demo repair --trace
+```bash
+conda activate nano-agent
+cd /home/chn/nano-wsl
+export PYTHONDONTWRITEBYTECODE=1
+python main.py --demo repair --trace
 ```
 
 Demo 在独立目录运行真实工具，模型行为由明示脚本预设，没有远程推理。这里故意安排一次错误修复，用来观察外部验证如何改变后续流程。
@@ -20,10 +21,10 @@ Demo 在独立目录运行真实工具，模型行为由明示脚本预设，没
 
 stdout 的 JSON 给出实际工作区和 session.jsonl 路径。把路径填入下面命令：
 
-```powershell
-$sessionLog = '替换为刚才JSON中的完整session路径'
-& .\.venv\Scripts\python.exe main.py --replay $sessionLog
-& .\.venv\Scripts\python.exe main.py --replay $sessionLog --step 4
+```bash
+sessionLog='替换为刚才JSON中的完整session路径'
+python main.py --replay "$sessionLog"
+python main.py --replay "$sessionLog" --step 4
 ```
 
 第 4 个请求中的 messages 包含 Stop 的失败原因。你能直接看到，返工来自新观察进入上下文，而不是程序暗中修好了代码。回放和检查请求都不执行工具，也不改原日志。
@@ -92,8 +93,8 @@ ToolResult 区分 success、error 和 denied，保留可用退出码。命令失
 
 运行 context Demo，再读 spill.py 和 tools.py 的 read_file。
 
-```powershell
-& .\.venv\Scripts\python.exe main.py --demo context --trace
+```bash
+python main.py --demo context --trace
 ```
 
 长工具输出先保存到磁盘，上下文只放首尾预览和路径。模型可用 read_file 按行取回需要的信息；巨大单行还可以按字符偏移分页。
@@ -114,8 +115,8 @@ block 会通过一个耐久事件直接投影成用户反馈，再进入下一�
 
 运行 resume Demo，再读 Session.recover_pending。
 
-```powershell
-& .\.venv\Scripts\python.exe main.py --demo resume --trace
+```bash
+python main.py --demo resume --trace
 ```
 
 危险的中断位置是：文件已经修改，但工具结果还没写入日志。重启后仅凭“没有工具结果”无法判断操作是否发生过。
@@ -128,8 +129,8 @@ block 会通过一个耐久事件直接投影成用户反馈，再进入下一�
 
 运行 subagent Demo，然后读 subagent.py。
 
-```powershell
-& .\.venv\Scripts\python.exe main.py --demo subagent --trace
+```bash
+python main.py --demo subagent --trace
 ```
 
 子代理拥有独立消息历史，只能读取与搜索，最后返回短摘要和聚合指标。它与父代理共享宿主环境和模型传输客户端，没有并行调度或进程级隔离。

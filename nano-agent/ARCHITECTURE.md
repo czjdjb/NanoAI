@@ -29,9 +29,10 @@
 - recent-v2 / RecentHistory：共享同一流程，但不保留旧历史预览。更省上下文，也可能失去有用证据，不保证更优。
 
 ```bash
+conda activate nano-agent
 cd /home/chn/nano-wsl
-.venv/bin/python main.py --demo context --context-policy compact-v1 --trace
-.venv/bin/python main.py --demo context --context-policy recent-v2 --trace
+python main.py --demo context --context-policy compact-v1 --trace
+python main.py --demo context --context-policy recent-v2 --trace
 ```
 
 ## 可替换的预算
@@ -42,8 +43,9 @@ cd /home/chn/nano-wsl
 整批工具的未执行部分预留额度，子任务不能抢占父任务后续操作所需的额度。退出时释放未用预留。子调用计数已落盘后，崩溃恢复不能重新获得已用额度。
 
 ```bash
-.venv/bin/python main.py --demo budget --budget-policy local-v1 --trace
-.venv/bin/python main.py --demo budget --budget-policy shared-v2 --trace
+conda activate nano-agent
+python main.py --demo budget --budget-policy local-v1 --trace
+python main.py --demo budget --budget-policy shared-v2 --trace
 ```
 
 同一个 Mock 父子任务、同样的两次模型调用上限：local-v1 的父子实际调用合计为 3；shared-v2 为 2，父任务继续请求时得到 turn_limit。actual_model_calls 展示实际总数，task_status 是真实任务状态，最外层 status=success 只表示 Demo 预期检查通过。

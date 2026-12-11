@@ -5,8 +5,9 @@
 ## 运行方式（5060-wsl）
 
 ```bash
+conda activate nano-agent
 cd /home/chn/nano-wsl
-.venv/bin/python main.py \
+python main.py \
   --backend nano-vllm \
   --nano-vllm-repo /home/chn/nano-vllm \
   --nano-vllm-python /home/chn/env_control/envs/nano-vllm/bin/python \

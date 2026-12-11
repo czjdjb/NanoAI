@@ -4,7 +4,7 @@
 
 ```bash
 cd ~/nano-wsl
-source .venv/bin/activate
+conda activate nano-agent
 python main.py --list-extras
 python main.py --mock --rule python --template review --trace '检查 nano_agent/session.py'
 python main.py --mock --template explain '解释 nano_agent/loop.py 的主循环'
