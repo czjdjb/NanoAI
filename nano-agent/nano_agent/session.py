@@ -152,14 +152,19 @@ class Session:
                 os.fsync(stream.fileno())
         self.events.append(event)
         self._project(event)
+        self.notify(event)
+        return event
+
+    def notify(self, event):
+        """Deliver an observer event without changing history or task state."""
         if self.observer:
             try:
                 self.observer(copy.deepcopy(event))
             except Exception as exc:
                 # A broken console/observer cannot change durable task behavior.
                 if len(self.observer_errors) < 32:
-                    self.observer_errors.append(f"{type(exc).__name__}: {exc}"[:500])
-        return event
+                    detail = 'temporary observer callback failed' if event.get('temporary') else str(exc)
+                    self.observer_errors.append(f"{type(exc).__name__}: {detail}"[:500])
 
     def add(self, message):
         self.emit("message", message=message)

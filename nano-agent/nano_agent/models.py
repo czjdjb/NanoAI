@@ -62,15 +62,18 @@ class OpenAIModel:
         self.client.close()
 
     def complete(self, messages, tools):
+        return self.complete_stream(messages, tools, None)
+
+    def complete_stream(self, messages, tools, on_delta):
         try:
-            return self._complete(messages, tools)
+            return self._complete(messages, tools, on_delta)
         except Exception as exc:
             key = getattr(self.client, 'api_key', None)
             if key and key in str(exc):
                 raise ValueError(str(exc).replace(key, '[REDACTED]')) from None
             raise
 
-    def _complete(self, messages, tools):
+    def _complete(self, messages, tools, on_delta=None):
         started = time.perf_counter()
         first, usage, finish_reason = None, None, None
         content, reasoning, calls = "", "", {}
@@ -114,6 +117,8 @@ class OpenAIModel:
                     calls = {}
                     finish_reason = "hard_output_limit"
                     break
+                if on_delta is not None and delta.content:
+                    on_delta(delta.content)
         message = {"role": "assistant", "content": content or None}
         if reasoning:
             message['reasoning_content'] = reasoning[:64000] if finish_reason == 'hard_output_limit' else reasoning

@@ -33,6 +33,7 @@ python main.py --demo budget --budget-policy local-v1 --trace
 python main.py --demo budget --budget-policy shared-v2 --trace
 python main.py --demo resume --trace
 python main.py --demo subagent --trace
+python main.py --demo subagent --handoff-policy evidence --trace
 ```
 
 Demo 使用 Mock 决策、真实工具和日志，不代表模型能力或性能。每次创建独立任务目录。预算 Demo 的 task_status 保留真正任务状态，外层 status 表示预期检查是否通过。
@@ -49,6 +50,8 @@ unset DEEPSEEK_API_KEY
 ```
 
 模型工厂自动选择官方地址和 disabled thinking。--thinking enabled 可启用服务端思考，需给足输出额度。其他 OpenAI 兼容服务提供 --base-url、--model，凭据使用 OPENAI_API_KEY，不回退发送项目的 DeepSeek Key。
+
+需要提前看正文时，加 `--stream-events`。终端会在 stderr 显示 `[draft step=…]`，最终结果仍从 stdout 读取。需要试验子代理的证据交接时，加 `--handoff-policy evidence`，默认策略为 `summary`。两项可独立开启，见 [流式事件](docs/runtime.md) 和 [证据交接](docs/context.md)。
 
 ## 其他能力
 

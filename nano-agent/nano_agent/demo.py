@@ -109,19 +109,27 @@ def resume(root, observer):
     }
 
 
-def subagent(root, observer):
+def subagent(root, observer, handoff_policy=None):
     (root / "research.txt").write_text("RAW_CHILD_ONLY " * 400 + "\nkeyword=FOUND\n", encoding="utf-8")
-    child = MockModel([call("read_file", path="research.txt"), "Evidence: research.txt:2 keyword=FOUND."])
+    answer = "Evidence: research.txt:2 keyword=FOUND."
+    if handoff_policy == "evidence":
+        answer = json.dumps({"finding": "keyword=FOUND", "refs": [["research.txt", 2]], "limits": ""})
+    child = MockModel([call("read_file", path="research.txt"), answer])
     model = MockModel([call("spawn_subagent", task="Read research.txt and return the keyword with a source location."),
                        "Child reported keyword=FOUND with source evidence."], child=child)
-    result, agent = _run(root, model, "Find the keyword using an isolated read-only child.", observer)
+    result, agent = _run(root, model, "Find the keyword using an isolated read-only child.", observer,
+                         config=Config(handoff_policy=handoff_policy))
     log = agent.session.path.read_text(encoding="utf-8")
     child_names = {t["function"]["name"] for t in child.requests[0]["tools"]}
+    handoff = next(e["data"]["result"] for e in agent.session.events
+                   if e["type"] == "tool_result" and e["data"]["tool"] == "spawn_subagent")
+    result["handoff"] = handoff
+    expected = '"refs":[["research.txt",2]]' if handoff_policy == "evidence" else "research.txt:2"
     return result, {
         "raw_child_observations_not_in_parent_log": "RAW_CHILD_ONLY" not in log,
         "child_tools_readonly": child_names == {"read_file", "glob", "grep"},
         "child_usage_accounted": any(m.get("scope") == "subagent" for m in result["metrics"]),
-        "summary_contains_evidence": "research.txt:2" in log,
+        "summary_contains_evidence": expected in handoff,
     }
 
 
@@ -143,18 +151,20 @@ def budget(root, observer, budget_policy=None):
     return result, checks
 
 
-def run_demo(name, workspace, observer=None, context_policy=None, budget_policy=None):
+def run_demo(name, workspace, observer=None, context_policy=None, budget_policy=None, handoff_policy=None):
     if name not in NAMES:
         raise ValueError("unknown demo")
     if context_policy and name != "context":
         raise ValueError("--context-policy with --demo is supported by the context comparison demo")
     if budget_policy and name != 'budget':
         raise ValueError('--budget-policy with --demo is supported by the budget comparison demo')
+    if handoff_policy and name != 'subagent':
+        raise ValueError('--handoff-policy with --demo is supported by the subagent demo')
     root = Path(workspace).resolve() / ".nano_agent/demos" / f"{name}-{uuid4().hex}"
     root.mkdir(parents=True, exist_ok=False)
     runners = {"repair": repair, "context": context, "resume": resume, "subagent": subagent, 'budget': budget}
-    selection = budget_policy if name == 'budget' else context_policy
-    result, checks = runners[name](root, observer, selection) if name in {'context', 'budget'} else runners[name](root, observer)
+    selections = {"budget": budget_policy, "context": context_policy, "subagent": handoff_policy}
+    result, checks = runners[name](root, observer, selections[name]) if name in selections else runners[name](root, observer)
     result.update(demo=name, workspace=str(root), checks=checks, mock=True,
                   metrics_note="Scripted behavior; tokens estimated; TTFT is local replay time; cache N/A.")
     if result["status"] != "success" or not all(checks.values()):

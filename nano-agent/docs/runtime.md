@@ -35,12 +35,12 @@ python main.py --demo budget --budget-policy shared-v2 --trace
 
 ## 怎样在最终结果之前看到模型正文？
 
-**状态** 提案。OpenAI 兼容后端已在内部接收增量。
+**状态** 已实现，默认关闭。
 
-**问题** `OpenAIModel` 会拼接文本和工具参数，再把完整结果交给 Agent。`--trace` 能看阶段事件，模型正文仍要等最终结果。
+**问题** `OpenAIModel` 会拼接文本和工具参数，再把完整结果交给 Agent。只开 `--trace` 时能看阶段事件，正文要等最终结果。
 
-**简单方案** 第一版拟增加 `--stream-events`。在模型适配器的增量接收点加单次请求的可选回调，把正文片段发给终端观察器。片段标记为临时输出，工具仍等完整响应和校验。最终结果继续走 Stop，stdout 保持最终 JSON。片段不写入耐久会话，也不转发服务端思考内容。
+**简单方案** 启用 `--stream-events` 后，`Agent._query()` 调用 OpenAI 兼容适配器的 `complete_stream()`，为本次请求传入正文回调。`Session.notify()` 把 `model_delta` 事件送给观察器。终端在 stderr 显示带 `[draft step=…]` 的临时正文，stdout 仍是通过 Stop 后的最终结果 JSON。草稿事件不进入会话日志，回调只转发主循环的正文。工具参数先拼成完整响应并通过原校验，再执行。
 
-**切换与验证** 默认沿用现有行为。待实现后用带延迟的假数据流确认首段正文早于请求结束、提前断开时没有执行半截工具调用，以及开关两边的最终任务结果一致。
+**切换与验证** 在已配置凭据的 WSL 环境运行 `python main.py --stream-events --trace '用一句话解释 Agent 的 Stop Hook'`。Python 调用方可用 `Config(stream_events=True)` 并传入 `observer`。Mock 和 nano-vllm 仍用完整响应。测试里的本地流服务在观察器收到首段正文后才发结束帧，同时检查 stdout JSON、临时片段未落盘、截断工具未执行。DeepSeek 合成任务实测也收到了草稿。
 
 **扩展方向** 如果测到瓶颈集中在长时间的只读工具，再让一个只读工具分批上报进度。先保持下一轮模型消费完整且已提交的观察，测清延迟收益后再考虑并行调度和取消。

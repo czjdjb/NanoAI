@@ -6,6 +6,7 @@ from uuid import uuid4
 from .compaction import CONTEXT_POLICIES
 from .control import BUDGETS, Config
 from .extras import Extras
+from .handoff import HANDOFF_POLICIES
 from .hooks import Hooks
 from .kernel import Kernel
 from .models import MockModel, OpenAIModel  # Backward-compatible imports.
@@ -49,12 +50,13 @@ class Agent:
         path = None if session_path is False else (
             session_path or self.root / ".nano_agent/sessions" / uuid4().hex / "session.jsonl")
         requested = {'context': self.config.context_policy or ('compact-v1' if self.config.compact else 'full'),
-                     'budget': self.config.budget_policy or 'local-v1'}
+                     'budget': self.config.budget_policy or 'local-v1',
+                     'handoff': self.config.handoff_policy or 'summary'}
         self.session = Session(path, initial, self.schemas, self.root, observer=observer, components=requested)
-        saved = {'context': 'compact-v1' if self.config.compact else 'full', 'budget': 'local-v1',
+        saved = {'context': 'compact-v1' if self.config.compact else 'full', 'budget': 'local-v1', 'handoff': 'summary',
                  **self.session.meta.get('components', {})}
         explicit = {'context': self.config.context_policy is not None or not self.config.compact,
-                    'budget': self.config.budget_policy is not None}
+                    'budget': self.config.budget_policy is not None, 'handoff': self.config.handoff_policy is not None}
         for name in requested:
             if explicit[name] and saved.get(name, requested[name]) != requested[name]:
                 raise ValueError(f'{name} policy is frozen on resume; start a new session to switch')
@@ -65,6 +67,7 @@ class Agent:
         if budget_parent is not None and budget_parent.name != policy:
             raise ValueError('child budget must inherit its parent policy')
         self.budget = budget_parent.child(self.config, self.session) if budget_parent else BUDGETS[policy](self.config, self.session)
+        self.handoff = HANDOFF_POLICIES[saved['handoff']]()
         aliases = self.session.meta.get("path_aliases", {})
         self.tools.path_aliases = dict(aliases)
         self.hooks.path_aliases = dict(aliases)
@@ -103,7 +106,14 @@ class Agent:
         step = self.session.task.model_calls + 1
         wire = self.context.request(self.session, self.model)
         self.budget.model_started()
-        response = normalize_response(self.model.complete(wire, self.schemas))
+        stream = getattr(self.model, 'complete_stream', None) if self.config.stream_events and self.session.observer else None
+        if callable(stream):
+            value = stream(wire, self.schemas, lambda text: self.session.notify({
+                'type': 'model_delta', 'temporary': True, 'turn_id': self.session.task.id,
+                'data': {'step_id': step, 'text': text}}))
+        else:
+            value = self.model.complete(wire, self.schemas)
+        response = normalize_response(value)
         metrics = {**response.metrics, 'step_id': step}
         self.metrics.append(metrics)
         self.session.emit('model_metrics', **metrics)

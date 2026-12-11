@@ -11,6 +11,7 @@ from nano_agent.mcp_bridge import MCPBridge
 from nano_agent.trace import ConsoleTrace, inspect_request, replay
 from nano_agent.compaction import CONTEXT_POLICIES
 from nano_agent.control import BUDGETS
+from nano_agent.handoff import HANDOFF_POLICIES
 
 FEATURES = ("stop", "subagents", "spill", "compact", "skills")
 
@@ -43,11 +44,13 @@ def parse_args():
     parser.add_argument("--rule", action="append", default=[], help="enable a named rule for a new session; repeatable")
     parser.add_argument("--step", type=int, help="inspect the Nth recorded request with --replay")
     parser.add_argument("--trace", action="store_true", help="live event summaries on stderr")
+    parser.add_argument("--stream-events", action="store_true", help="stream provisional model text to stderr")
     parser.add_argument("--mcp-config", type=Path)
     parser.add_argument("--hooks", type=Path)
     parser.add_argument("--dynamic-prefix", action="store_true")
     parser.add_argument("--context-policy", choices=tuple(CONTEXT_POLICIES))
     parser.add_argument("--budget-policy", choices=tuple(BUDGETS))
+    parser.add_argument("--handoff-policy", choices=tuple(HANDOFF_POLICIES))
     parser.add_argument("--max-output-tokens", type=int, default=2048)
     parser.add_argument("--max-seconds", type=float)
     for name in ("context_limit", "max_turns", "max_tool_calls", "max_stop_retries"):
@@ -59,6 +62,10 @@ def parse_args():
         parser.error("provide a prompt, --resume, --demo or --replay")
     if args.step is not None and not args.replay:
         parser.error("--step requires --replay")
+    if args.stream_events and (args.demo or args.replay or args.list_extras):
+        parser.error("--stream-events requires a normal agent run")
+    if args.handoff_policy and (args.replay or args.list_extras):
+        parser.error("--handoff-policy requires an agent run or the subagent demo")
     if args.prompt is not None and (args.replay or args.demo or args.list_extras):
         parser.error("--replay and --demo do not take a prompt")
     if (args.template or args.rule) and (args.replay or args.demo or args.list_extras):
@@ -112,10 +119,11 @@ def main():
             else:
                 print(json.dumps(inspect_request(args.replay, args.step), ensure_ascii=False, indent=2))
             return 0
-        observer = ConsoleTrace() if args.trace else None
+        observer = ConsoleTrace(trace=args.trace) if args.trace or args.stream_events else None
         if args.demo:
             from nano_agent.demo import run_demo
-            result = run_demo(args.demo, args.workspace, observer, args.context_policy, args.budget_policy)
+            result = run_demo(args.demo, args.workspace, observer, args.context_policy, args.budget_policy,
+                              args.handoff_policy)
         else:
             settings = {name: value for name, value in vars(args).items() if name in Config.__annotations__}
             settings.update({name: not getattr(args, "no_" + name) for name in FEATURES})

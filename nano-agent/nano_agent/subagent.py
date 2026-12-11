@@ -1,5 +1,4 @@
 """Children receive a new memory-only session and only three read-only tools."""
-from .spill import bounded
 from uuid import uuid4
 
 
@@ -19,12 +18,12 @@ class Subagent:
             max_tool_calls=min(24, self.parent.config.max_tool_calls),
             max_turns=8, input_limit=16000), session_path=False, hooks_config={}, budget_parent=self.parent.budget)
         try:
-            result = child.run(task)
+            result = child.run(self.parent.handoff.prompt(task, child.config.input_limit))
             metrics = [{**m, "scope": "subagent"} for m in child.metrics]
             self.parent.metrics.extend(metrics)
             self.parent.session.emit("subagent_metrics", child_id=child_id,
                                      metrics=metrics, status=result["status"])
-            return bounded(f"[{result['status']}] " + result["answer"], 1200)
+            return self.parent.handoff.render(result, child)
         finally:
             child.kernel.close()
             child.session.messages.clear()

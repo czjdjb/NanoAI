@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import math
 import time
 from .compaction import CONTEXT_POLICIES
+from .handoff import HANDOFF_POLICIES
 from .protocol import BudgetExceeded
 
 
@@ -23,12 +24,16 @@ class Config:
     max_seconds: float | None = None
     context_policy: str | None = None
     budget_policy: str | None = None
+    handoff_policy: str | None = None
+    stream_events: bool = False
 
     def __post_init__(self):
         if self.budget_policy is not None and self.budget_policy not in BUDGETS:
             raise ValueError("unknown budget policy")
         if self.context_policy is not None and self.context_policy not in CONTEXT_POLICIES:
             raise ValueError("unknown context policy")
+        if self.handoff_policy is not None and self.handoff_policy not in HANDOFF_POLICIES:
+            raise ValueError("unknown handoff policy")
         for name in ("context_limit", "input_limit", "max_turns", "max_tool_calls"):
             value = getattr(self, name)
             if not isinstance(value, int) or isinstance(value, bool) or value <= 0:

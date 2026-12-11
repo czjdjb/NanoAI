@@ -4,6 +4,8 @@ import hashlib
 import sys
 from .session import canonical, project_message, read_events
 
+TERMINAL_CONTROLS = {code: f"\\x{code:02x}" for code in (*range(32), *range(127, 160)) if code not in (9, 10)}
+
 
 def _number(value):
     return "N/A" if value is None else f"{value:.3f}"
@@ -57,11 +59,22 @@ def format_event(event):
 
 
 class ConsoleTrace:
-    def __init__(self, stream=None):
+    def __init__(self, stream=None, *, trace=True):
         self.stream = stream or sys.stderr
+        self.trace, self.draft = trace, False
 
     def __call__(self, event):
-        print(format_event(event), file=self.stream, flush=True)
+        if event["type"] == "model_delta":
+            data = event["data"]
+            prefix = "" if self.draft else f"[draft step={data['step_id']}] "
+            print(prefix + data["text"].translate(TERMINAL_CONTROLS), end="", file=self.stream, flush=True)
+            self.draft = True
+        else:
+            if self.draft:
+                print(file=self.stream, flush=True)
+                self.draft = False
+            if self.trace:
+                print(format_event(event), file=self.stream, flush=True)
 
 
 def replay(path):

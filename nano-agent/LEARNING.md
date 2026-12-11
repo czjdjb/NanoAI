@@ -67,7 +67,7 @@ Schema 只是名称、说明和参数格式。模型看到 Schema 后可以提�
 
 ## 节点四：模型适配器
 
-读 `nano_agent/models.py` 和 `nano_agent/protocol.py`。可以对照 [流式事件提案](docs/runtime.md)，看现有流式片段在哪组装、计划在哪里通知观察器。
+读 `nano_agent/models.py` 和 `nano_agent/protocol.py`。对照 [流式事件](docs/runtime.md)，看正文片段怎样一边组装，一边通过观察器发给终端。
 
 输入是 messages 与 tools。适配器处理供应商 I/O，把流式文本、工具名和 JSON 参数片段拼接为 ModelResponse。
 
@@ -127,7 +127,7 @@ python main.py --demo resume --trace
 
 ## 节点九：子代理、Skill 和 MCP
 
-运行 subagent Demo，然后读 `nano_agent/subagent.py`。它的返回值是 [证据交接提案](docs/context.md) 的扩展点。
+运行 subagent Demo，然后读 `nano_agent/subagent.py` 和 `nano_agent/handoff.py`，比较 [摘要和证据交接](docs/context.md) 的返回值。
 
 ```bash
 python main.py --demo subagent --trace
