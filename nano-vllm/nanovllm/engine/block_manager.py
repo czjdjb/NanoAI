@@ -76,6 +76,7 @@ class BlockManager:
         block_id = self.free_block_ids.popleft()
         block = self.blocks[block_id]
         # 不能正在被使用
+        # 此处为安全检查
         assert block.ref_count == 0
         # 如果这个物理块曾经登记过缓存
         # 且字典里这条 hash 当前确实指向它自己，就删掉旧记录
@@ -150,36 +151,52 @@ class BlockManager:
 
     # 对于hash命中的 直接把当前块放入seq.block_table
     # 对于未命中的采取_allocate_block 把清空的块放入对应的记录
-    # 真实块分配
+    # 真实块分配的部分 写入seq.block_table
     def allocate(self, seq: Sequence, num_cached_blocks: int):
         assert not seq.block_table
         # 链式哈希初始化
         h = -1
-        # 
+        # 由can_allocate决定num_cached_blocks
+        # 这个循环针对命中的 内部if->used复用 else->free复用
         for i in range(num_cached_blocks):
+            # 返回的是一个list
             token_ids = seq.block(i)
+            # 计算链式哈希
             h = self.compute_hash(token_ids, h)
             block_id = self.hash_to_block_id[h]
             block = self.blocks[block_id]
             if block_id in self.used_block_ids:
+                # 如果是已经used就直接增加复用数量 
+                # 防止被意外释放
                 block.ref_count += 1
             else:
+                # 命中了 free 池里的热空闲块（之前 deallocate 时 ref_count 已归 0）
+                # 重置为0 此处给他加上1 表示被正在使用 从free中池 转到used池
                 block.ref_count = 1
                 self.free_block_ids.remove(block_id)
                 self.used_block_ids.add(block_id)
+            # 给对应逻辑块对应上对应的物理块
             seq.block_table.append(block_id)
+        # 此循环针对未命中的部分
+        # 后面所有未命中缓存、需要新算 KV 的块：从 free 池队头借块（若借到旧块则顺便 reset 翻新）
         for i in range(num_cached_blocks, seq.num_blocks):
             seq.block_table.append(self._allocate_block())
+        # 计算已经被计算的token的数量
         seq.num_cached_tokens = num_cached_blocks * self.block_size
 
     # deallocate（退房报备）：逻辑上清空 seq.block_table 
     # 并把物理块放回 free_block_ids 空闲队列（交还使用权），
     # 但物理上不清空显存 KV 和 hash 索引，
     # 原地保留等待后续相同前缀复用（或排到队头被新请求覆写）。
+    # 只有deallocate的时候会有把used池踢回到free池中的操作
     def deallocate(self, seq: Sequence):
+        # 倒着释放？为什么要倒着释放 我记得前面也有个倒着处理的 但是忘了是哪儿的了
         for block_id in reversed(seq.block_table):
             block = self.blocks[block_id]
             block.ref_count -= 1
+            # 如果ref_count==0 说明没人用这个block了
+            # 只有当前没人用的时候才会deallocate 没有deallocate的时候
+            # 始终是used复用 释放后比如下一步step紧跟着就复用了 这个时候就是free复用
             if block.ref_count == 0:
                 self._deallocate_block(block_id)
         seq.num_cached_tokens = 0
