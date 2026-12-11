@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 import torch
 
-
+# slots不允许对实例增加没有声明过的属性
 @dataclass(slots=True)
 class Context:
     is_prefill: bool = False
