@@ -30,6 +30,8 @@ from nanovllm.config import Config
 from nanovllm.engine.sequence import Sequence
 from nanovllm.models.qwen3 import Qwen3ForCausalLM
 from nanovllm.layers.sampler import Sampler
+# # modelrunner内部没有显示的传输context
+# 此处直接相当于就是直接利用import传递context文件内部的_context实例
 from nanovllm.utils.context import set_context, get_context, reset_context
 from nanovllm.utils.loader import load_model
 
