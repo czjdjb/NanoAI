@@ -230,15 +230,25 @@ class BlockManager:
         # 只有真实需要增加新物理块的时候才会进入if
         if len(seq) % self.block_size == 1:
             seq.block_table.append(self._allocate_block())
-    # 
+    
+    # 在 postprocess 中、GPU 算完本轮 KV 后调用
+    # 把本轮刚刚“填满且算完 KV”的完整物理块登记进全局缓存字典，供后续 seq 复用（未填满的半截块不登记）
+    # 作用：把“哈希 → 物理块号”登记进全局缓存目录 方便哈希值匹配 用来缓存命中
     def hash_blocks(self, seq: Sequence):
+        # 本轮开始前已经算完的完整块数量（整除 // 自动舍去未满的尾巴）
         start = seq.num_cached_tokens // self.block_size
+        # 本轮结束后一共算完的完整块数量
         end = (seq.num_cached_tokens + seq.num_scheduled_tokens) // self.block_size
+        # 本轮没有新凑满任何完整块，直接返回
         if start == end: return
+        # 接过前一个完整块的链式哈希作为起点；如果从第 0 块开始则初始化为 -1
         h = self.blocks[seq.block_table[start - 1]].hash if start > 0 else -1
         for i in range(start, end):
             block = self.blocks[seq.block_table[i]]
             token_ids = seq.block(i)
+            # 计算链式哈希
             h = self.compute_hash(token_ids, h)
+            # 将哈希值和 token_ids 写入物理块对象（供后续防哈希碰撞校验）
             block.update(h, token_ids)
+            # 正式登记进全局缓存字典，从此可被其他 seq 命中复用
             self.hash_to_block_id[h] = block.block_id
