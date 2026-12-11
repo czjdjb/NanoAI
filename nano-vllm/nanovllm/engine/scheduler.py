@@ -177,6 +177,7 @@ class Scheduler:
             # 如果prefill的时候 就跳过后面对seq的初始化
             if is_prefill and seq.num_cached_tokens < seq.num_tokens:
                 continue
+            # 此处添加token到seq中
             seq.append_token(token_id)
             # 如果达到eof或者max_token 设置为finish状态
             if (not seq.ignore_eos and token_id == self.eos) or seq.num_completion_tokens == seq.max_tokens:

@@ -215,14 +215,22 @@ class BlockManager:
         seq.num_cached_tokens = 0
         seq.block_table.clear()
 
-    # 
+    # Decode 阶段检查：空闲块是否够给本轮新 token 分配显存
+    # 此处包括前面的检查和分开的原因是
+    # 工程里很经典的原则：“只读检查”和“修改状态”分离
     def can_append(self, seq: Sequence) -> bool:
+        # 上一轮 postprocess 已通过 seq.append_token(token_id) 将新 token 写入 token_ids
+        # 所以此时 len(seq) 已经包含了本轮待算 KV 的这个新 token
+        # 若 len(seq) % block_size == 1，说明旧块已满，新 token 落在新块第 1 格，必须新分配 1 块（True 当作 1）
+        # 否则旧块还有空位，不需要新块（False 当作 0，恒返回 True）
         return len(self.free_block_ids) >= (len(seq) % self.block_size == 1)
 
+    # 与can_append 对应的实际分配的部分
     def may_append(self, seq: Sequence):
+        # 只有真实需要增加新物理块的时候才会进入if
         if len(seq) % self.block_size == 1:
             seq.block_table.append(self._allocate_block())
-
+    # 
     def hash_blocks(self, seq: Sequence):
         start = seq.num_cached_tokens // self.block_size
         end = (seq.num_cached_tokens + seq.num_scheduled_tokens) // self.block_size
