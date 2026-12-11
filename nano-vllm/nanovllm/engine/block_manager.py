@@ -190,7 +190,18 @@ class BlockManager:
     # 原地保留等待后续相同前缀复用（或排到队头被新请求覆写）。
     # 只有deallocate的时候会有把used池踢回到free池中的操作
     def deallocate(self, seq: Sequence):
-        # 倒着释放？为什么要倒着释放 我记得前面也有个倒着处理的 但是忘了是哪儿的了
+        # 倒着释放是因为下面这个问题
+        # 痛点：free 池里有两个热块（block1, block2）
+        # 第 2 步进来的 seq2 随机/按队头覆写了 block1
+        # 结果第 3 步进来的 seq3 恰好能复用 block1，却因为刚被覆写而白白错失缓存命中。
+        # 因为无法预知未来请求 所以就是用经验
+        # 赌一个大概率规律：越靠前的块（System Prompt）、越最近刚被用过的块，
+        # 下一秒被再次用到的概率越高，所以把它们排在 free_block_ids 队尾，
+        # 尽量先淘汰“最久没用、且在对话末尾的块”。
+        # 总的来说就是 
+        # 同一seq中 永远淘汰“越晚入 prompt 的块”
+        # 不同seq之间 越早跑完释放的 seq，它的块越先被淘汰；刚跑完的 seq 留得更久 由free_block_ids决定
+        # 此处是针对同一seq的
         for block_id in reversed(seq.block_table):
             block = self.blocks[block_id]
             block.ref_count -= 1
@@ -199,9 +210,12 @@ class BlockManager:
             # 始终是used复用 释放后比如下一步step紧跟着就复用了 这个时候就是free复用
             if block.ref_count == 0:
                 self._deallocate_block(block_id)
+        # premmpt()与postprocess()时调用 此段主要针对premmpt() 
+        # 解决显存抢占时候 原本的seq被从running踢回waiiting 所以此处状态需要全部重置
         seq.num_cached_tokens = 0
         seq.block_table.clear()
 
+    # 
     def can_append(self, seq: Sequence) -> bool:
         return len(self.free_block_ids) >= (len(seq) % self.block_size == 1)
 
