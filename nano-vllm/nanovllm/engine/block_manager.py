@@ -106,13 +106,19 @@ class BlockManager:
         self.used_block_ids.remove(block_id)
         self.free_block_ids.append(block_id)
 
-    # 
+    # 判断池子是否够用
     def can_allocate(self, seq: Sequence) -> int:
         # 链式哈希值
         h = -1
         # 已经进入缓存的block
         num_cached_blocks = 0
         # 要给seq分配的block的数量
+        # 整体复用可以有两种 
+        # 一种是从free池中获得已经被用完释放 但是没有reset的块
+        # 一种是从used池中获得当前step已经被别的seq预定的block 用法就是block的ref_count += 1
+        # 此处表示的是seq要从空闲池中要取得的block的数量
+        # 此处还要分别是复用的 还是reset数据的block
+        # 此处是free池中要用的总数：free命中+free_reset
         num_new_blocks = seq.num_blocks
         for i in range(seq.num_blocks - 1):
             # 第i个逻辑块对应的所有tokenids 方便计算hash
@@ -123,25 +129,33 @@ class BlockManager:
             # 查询当前逻辑块是否有已经命中的物理块的ud
             block_id = self.hash_to_block_id.get(h, -1)
             # 返回-1表示字典里面没有查到 缓存未命中
+            # 因为是链式的所以目前block没有命中 后面几乎都不会命中
             if block_id == -1 or self.blocks[block_id].token_ids != token_ids:
                 break
             # 否则就表示命中了 然后已经计算的cache+1
             # 此处的命中结果表示 单纯统计是否可以进行命中
-            # 但是命中的位置在逻辑块的running池还是waiiting池中是不确定的
+            # 但是命中的位置在物理块的 used 池还是 free 池中是不确定的
+            # 此处命中的数量是 used命中+free命中
             num_cached_blocks += 1
             # 如果缓存命中了说明需要额外再分配的物理块可以减少一个
             if block_id in self.used_block_ids:
                 num_new_blocks -= 1
-        # 如果可以分配的不够需要的 就返回-1
+        # 如果需要分配的free池子不够需要的 就返回-1
+        # 在scheduler中
+        # prefill阶段是入场时调用 不够就先留在 waiting
+        # decode阶段大部分都会命中 每次只新增1token 所以不需要此函数判断
         if len(self.free_block_ids) < num_new_blocks:
             return -1
         return num_cached_blocks
 
     # 对于hash命中的 直接把当前块放入seq.block_table
     # 对于未命中的采取_allocate_block 把清空的块放入对应的记录
+    # 真实块分配
     def allocate(self, seq: Sequence, num_cached_blocks: int):
         assert not seq.block_table
+        # 链式哈希初始化
         h = -1
+        # 
         for i in range(num_cached_blocks):
             token_ids = seq.block(i)
             h = self.compute_hash(token_ids, h)
