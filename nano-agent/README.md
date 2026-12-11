@@ -1,6 +1,6 @@
 # nano-agent：可阅读、可替换、可验证的 Harness
 
-主项目：5060-wsl 的 /home/chn/nano-wsl，Python 包 nano_agent。先看 ARCHITECTURE_PLAN.md、ARCHITECTURE.md；历史设计记录在 DESIGN.md。
+主项目位于 5060-wsl 的 `/home/chn/nano-wsl`，Python 包为 `nano_agent`。想了解当前设计和未来怎么加功能，读 [工程手册](ARCHITECTURE.md)。想跟着一次任务读代码，读 [源码阅读路线](LEARNING.md)。
 
 ## Conda 环境
 
@@ -52,8 +52,8 @@ unset DEEPSEEK_API_KEY
 
 ## 其他能力
 
-- nano-vllm 已通过独立进程接入，参数与边界见 NANOVLLM.md；不需要 DeepSeek Key，训练优先时不要启动该 GPU 后端。
-- Skill 按需加载；Extras 的规则与模板见 EXTRAS.md，列表命令为 python main.py --list-extras。
+- nano-vllm 已通过独立进程接入，参数与边界见 [nano-vllm 适配](NANOVLLM.md)。它使用本地模型，训练优先时不要启动该 GPU 后端。
+- Skill 按需加载。[Extras](EXTRAS.md) 提供规则与模板，列表命令为 `python main.py --list-extras`。
 - 只读 Subagent、MCP 共用相同协议、工具流水线和会话。
 - Windows 会话迁移已完成，路径别名与保护继续生效；一次性迁移 CLI 退役，旧实现有归档。
 
@@ -66,4 +66,4 @@ PYTHONDONTWRITEBYTECODE=1 nice -n 10 python -m pytest -q
 python evals/run_eval.py --mock
 ```
 
-恢复沿用日志中的上下文和预算策略，切换策略另开会话；完成会话不重跑。可信 Hook/MCP 和工具开关仍需匹配。学习路线见 LEARNING.md。Windows 原目录没有跟随本轮修改。
+恢复沿用日志中的上下文和预算策略，切换策略另开会话。完成的会话会返回已保存的结果。恢复时可信 Hook、MCP 和工具开关仍需匹配，详见 [会话与回放](docs/session.md)。

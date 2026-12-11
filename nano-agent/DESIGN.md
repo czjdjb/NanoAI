@@ -1,6 +1,6 @@
 # nano-agent 历史设计记录
 
-当前实施依据为 ARCHITECTURE_PLAN.md 和 ARCHITECTURE.md；下面保留历次方案及其当时的验证边界。
+当前实现与扩展计划见 [工程手册](ARCHITECTURE.md)。本页保留历次方案及其当时的验证边界。
 
 ## 目标与硬约束
 Python >=3.11；只直接依赖 openai、pydantic、mcp、pytest 与标准库。

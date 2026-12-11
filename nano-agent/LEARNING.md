@@ -2,7 +2,7 @@
 
 这个项目要让你看清一件事：模型每次只提出下一步，程序负责执行、记录结果、提供下一轮上下文，并在结束前检查任务是否真的达到验收条件。
 
-先跟踪一个具体任务，再分别研究各节点。无需先理解所有插件、协议和压缩细节。
+先跟踪一个具体任务，再分别研究各节点。需要比较实现、查设计取舍或看扩展计划时，打开 [工程手册](ARCHITECTURE.md)。
 
 ## 从修复加法函数开始
 
@@ -31,7 +31,7 @@ python main.py --replay "$sessionLog" --step 4
 
 ## 节点一：初始化与能力声明
 
-读 main.py 的 main，再读 loop.py 的 Agent.__init__。
+读 `main.py` 的 `main()`，再读 `nano_agent/loop.py` 的 `Agent.__init__()`。模型接入与预算策略见 [运行循环](docs/runtime.md)。
 
 输入是工作区、用户参数、模型适配器和可选配置。初始化注册工具，扫描 Skill 简介，连接配置的 MCP 服务器，生成固定前缀，再打开 Session。
 
@@ -41,7 +41,7 @@ Schema 只是名称、说明和参数格式。模型看到 Schema 后可以提�
 
 ## 节点二：接收任务与持久化
 
-读 session.py 的 start_turn、emit、project_message。
+读 `nano_agent/session.py` 的 `start_turn()`、`emit()`、`project_message()`。日志、观察器与恢复的关系见 [会话与回放](docs/session.md)。
 
 当前用户请求通过一个 turn_start 事件完整保存，该事件本身就能投影出用户消息。写入会 flush 和 fsync；如果中途只写了一半，恢复器保留原始字节、标记残缺记录，然后继续追加。
 
@@ -55,7 +55,7 @@ Schema 只是名称、说明和参数格式。模型看到 Schema 后可以提�
 
 ## 节点三：准备上下文
 
-读 loop.py 发送请求前的预算检查，以及 compaction.py。
+从 `Agent._query()` 进入 `nano_agent/compaction.py` 的 `request()`。三种历史策略的比较方式见 [上下文策略](docs/context.md)。
 
 输入是固定前缀、当前任务、旧消息和工具 Schema。程序检查保守预算，必要时折叠旧历史，然后复制出本轮 wire messages。
 
@@ -67,7 +67,7 @@ Schema 只是名称、说明和参数格式。模型看到 Schema 后可以提�
 
 ## 节点四：模型适配器
 
-读 models.py 和 protocol.py。
+读 `nano_agent/models.py` 和 `nano_agent/protocol.py`。可以对照 [流式事件提案](docs/runtime.md)，看现有流式片段在哪组装、计划在哪里通知观察器。
 
 输入是 messages 与 tools。适配器处理供应商 I/O，把流式文本、工具名和 JSON 参数片段拼接为 ModelResponse。
 
@@ -79,7 +79,7 @@ TTFT 是 Time To First Token，这里测的是首个有效内容或工具增量�
 
 ## 节点五：工具管线
 
-读 loop.py 的 _execute，再读 tools.py、kernel.py、hooks.py。
+从 `Agent.run()` 调用 `self.executor(call, step)` 的位置进入 `nano_agent/tools.py` 的 `ToolExecutor.__call__()`，再读 `kernel.py` 和 `hooks.py`。边界与扩展见 [工具执行](docs/execution.md)。
 
 模型提出工具名和参数后，程序先验证 JSON、路径与命令，再运行 Pre Hook。允许后由 Kernel 找到函数并执行，然后运行 Post Hook，最后整理结果。
 
@@ -103,7 +103,7 @@ Spill 主要解决一条观察太大，Compact 主要解决多轮历史累积。
 
 ## 节点七：外部验收与返工
 
-读 loop.py 的无工具调用分支，以及 repair 工作区中的 check.py。
+读 `Agent.run()` 的无工具调用分支，以及 repair 工作区中的 `check.py`。项目默认 Stop 和任务级验收的区别见 [Stop 验收](docs/execution.md)。
 
 模型不给出工具调用时，程序才准备结束。Stop 验证器接收最终回答和工作区信息，可以 allow，也可以 block 并提供具体原因。
 
@@ -127,7 +127,7 @@ python main.py --demo resume --trace
 
 ## 节点九：子代理、Skill 和 MCP
 
-运行 subagent Demo，然后读 subagent.py。
+运行 subagent Demo，然后读 `nano_agent/subagent.py`。它的返回值是 [证据交接提案](docs/context.md) 的扩展点。
 
 ```bash
 python main.py --demo subagent --trace

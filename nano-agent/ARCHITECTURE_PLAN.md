@@ -1,6 +1,6 @@
 # nano-agent 架构规划：先定边界，再去繁增新
 
-日期：2026-12-10。实施前版本：work/before-harness-redesign-20261210.tar.gz。
+这是 2026-12-10 的实施前计划。实施前版本位于 `work/before-harness-redesign-20261210.tar.gz`，当前设计和后续提案见 [工程手册](ARCHITECTURE.md)。
 
 ## 目标与边界
 
