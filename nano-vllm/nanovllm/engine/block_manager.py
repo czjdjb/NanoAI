@@ -120,12 +120,16 @@ class BlockManager:
             # 计算链式hash
             h = self.compute_hash(token_ids, h)
             # 获取block id
-            # 物理块的id
+            # 查询当前逻辑块是否有已经命中的物理块的ud
             block_id = self.hash_to_block_id.get(h, -1)
-            # 物理块为-1的时候是啥
+            # 返回-1表示字典里面没有查到 缓存未命中
             if block_id == -1 or self.blocks[block_id].token_ids != token_ids:
                 break
+            # 否则就表示命中了 然后已经计算的cache+1
+            # 此处的命中结果表示 单纯统计是否可以进行命中
+            # 但是命中的位置在逻辑块的running池还是waiiting池中是不确定的
             num_cached_blocks += 1
+            # 如果缓存命中了说明需要额外再分配的物理块可以减少一个
             if block_id in self.used_block_ids:
                 num_new_blocks -= 1
         # 如果可以分配的不够需要的 就返回-1
